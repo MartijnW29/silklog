@@ -1,0 +1,6 @@
+# Suricata 8 heeft geen ingebouwde poortscandetector. Dit is een drempelregel met het
+# standaard detection_filter-keyword (track/count/seconds) uit de Suricata-documentatie:
+# https://docs.suricata.io/en/latest/rules/thresholding.html
+# Het "Vertical scan"-voorbeeld met unique_on staat alleen in de nieuwere docs (latest) en
+# wordt door Suricata 8.0.8 niet geaccepteerd (zelf getest: parse error).
+alert tcp any any -> any any (msg:"Mogelijke poortscan: >10 SYN per bron in 60 s"; flags:S,12; flow:stateless; detection_filter: track by_src, count 10, seconds 60; sid:1000001; rev:1;)

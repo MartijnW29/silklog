@@ -12,3 +12,6 @@ sim_*.txt
 results*.json
 fwmem/
 tests/
+rust/target-linux/
+vergelijking/uitvoer/
+vergelijking/pcap/

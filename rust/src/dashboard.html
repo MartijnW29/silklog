@@ -9,262 +9,312 @@
 <style>
 :root {
   color-scheme: light;
-  --page: #f4f6f9; --surface: #ffffff; --raise: #f8f9fb; --ink: #161b26; --ink2: #586173; --ink3: #7a8394;
-  --grid: #e7e9ee; --axis: #c3c8d1; --ring: rgba(11,18,32,.09); --shadow: 0 1px 2px rgba(16,24,40,.05), 0 1px 3px rgba(16,24,40,.04);
-  --brand: #1b64be; --brand-ink: #1757ac; --brand-wash: rgba(37,125,224,.08); --brand-wash2: rgba(37,125,224,.16);
-  --s1: #257de0; --s2: #f47230; --s3: #00b894;
-  --crit: #dc3c3d; --crit-ink: #b42324; --good: #0aac23; --good-ink: #006c10; --warn: #fbb315; --warn-ink: #8a5a00;
+  --page: #eceef1; --surface: #ffffff; --raise: #f5f6f8; --line: #d3d7de; --grid: #e7e9ed; --axis: #b4bac4;
+  --ink: #1a1e25; --ink2: #545c69; --ink3: #646b77;
+  --brand: #1b64be; --brand-solid: #1b64be; --brand-ink: #1757ac; --brand-wash: rgba(27,100,190,.07); --brand-wash2: rgba(27,100,190,.15);
+  --s1: #257de0; --s2: #3d4654; --s3: #8b93a0;
+  --crit: #d93636; --crit-ink: #b42324; --crit-wash: rgba(217,54,54,.10); --good: #1a9a32; --warn: #e0a106; --warn-ink: #8a5a00;
   --mono: ui-monospace, "Cascadia Mono", "Cascadia Code", Consolas, "SF Mono", Menlo, monospace;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --page: #0b0d12; --surface: #161a22; --raise: #1c212b; --ink: #eef1f6; --ink2: #a0a9b8; --ink3: #7d8697;
-    --grid: #262c37; --axis: #3d4553; --ring: rgba(255,255,255,.08); --shadow: 0 1px 2px rgba(0,0,0,.4);
-    --brand: #338ced; --brand-ink: #6aabf1; --brand-wash: rgba(51,140,237,.12); --brand-wash2: rgba(51,140,237,.24);
-    --s1: #338ced; --s2: #e76624; --s3: #00a888;
-    --crit: #dc3c3d; --crit-ink: #f07a7a; --good: #0aac23; --good-ink: #53c556; --warn: #fbb315; --warn-ink: #fbb315;
+    --page: #0c0e10; --surface: #181b20; --raise: #1e2228; --line: #3a404a; --grid: #2a2f37; --axis: #4a515c;
+    --ink: #e4e7ec; --ink2: #a0a7b3; --ink3: #858d9a;
+    --brand: #3f87dc; --brand-solid: #2a68b8; --brand-ink: #7cb0ee; --brand-wash: rgba(63,135,220,.10); --brand-wash2: rgba(63,135,220,.22);
+    --s1: #338ced; --s2: #a9b1bd; --s3: #6b7380;
+    --crit: #e04848; --crit-ink: #f07a7a; --crit-wash: rgba(224,72,72,.18); --good: #3fb950; --warn: #e0a106; --warn-ink: #e8b339;
   }
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-main { max-width: 1200px; margin: 0 auto; padding: 24px 20px 56px; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 a { color: var(--brand-ink); }
-:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 4px; }
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
 .sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.mono { font-family: var(--mono); font-size: .92em; }
+.mono { font-family: var(--mono); font-size: .93em; }
+.num { font-variant-numeric: tabular-nums; }
 
-/* header */
-.top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 20px; }
-.top svg.logo { width: 44px; height: 44px; flex: none; border-radius: 11px; box-shadow: var(--shadow); }
-.top .ttl { flex: 1 1 260px; min-width: 0; }
-h1 { font-size: 22px; line-height: 1.2; margin: 0; letter-spacing: -.01em; }
-.tag { color: var(--ink2); margin: 2px 0 0; font-size: 14px; }
-.status { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: var(--surface);
-  box-shadow: 0 0 0 1px var(--ring), var(--shadow); font-size: 13px; color: var(--ink2); white-space: nowrap; }
+/* top bar */
+.top { display: flex; align-items: center; gap: 10px 18px; flex-wrap: wrap; padding: 8px 16px; min-height: 46px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.brand { display: flex; align-items: center; gap: 8px; }
+.top svg.logo { width: 22px; height: 22px; flex: none; }
+h1 { font-size: 16px; line-height: 1; margin: 0; font-weight: 650; }
+.ver { color: var(--ink3); font-family: var(--mono); font-size: 12px; }
+.src { color: var(--ink2); font-size: 12.5px; min-width: 0; flex: 1 1 240px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.src .mono { color: var(--ink); }
+.status { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; font-size: 13px; }
+.hdr-alarm { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--ink2); white-space: nowrap; }
+.hdr-alarm.on { color: var(--crit-ink); font-weight: 700; }
+.hdr-alarm.big { font-size: 16px; }
+.hdr-alarm.big svg { width: 17px; height: 17px; }
+.hdr-alarm svg { width: 15px; height: 15px; }
+.pill { display: inline-flex; align-items: center; gap: 7px; color: var(--ink2); white-space: nowrap; }
 .pill b { color: var(--ink); font-weight: 600; }
-.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ink3); position: relative; flex: none; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink3); flex: none; }
 .pill.live .dot { background: var(--good); }
-.pill.live .dot::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid var(--good); opacity: 0; animation: ping 2.4s ease-out infinite; }
 .pill.stale .dot { background: var(--warn); }
-@keyframes ping { 0% { transform: scale(.5); opacity: .7; } 80%, 100% { transform: scale(1.4); opacity: 0; } }
-.btn { font: inherit; font-size: 13px; color: var(--ink2); background: transparent; border: 0; border-radius: 8px; padding: 6px 10px; cursor: pointer; min-height: 32px; }
-.btn:hover { background: var(--brand-wash); color: var(--ink); }
+.btn { font: inherit; font-size: 13px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 3px; padding: 3px 10px; cursor: pointer; min-height: 28px; }
+.btn:hover { background: var(--raise); border-color: var(--axis); }
 
-/* tiles */
-.tiles { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
-.tile { grid-column: span 3; background: var(--surface); border-radius: 12px; padding: 14px 16px 15px; box-shadow: 0 0 0 1px var(--ring), var(--shadow); min-width: 0; }
-.tile.wide { grid-column: span 6; }
-.tile .l { color: var(--ink2); font-size: 13px; display: flex; align-items: center; gap: 6px; }
-.tile .v { font-size: 28px; line-height: 1.15; font-weight: 650; letter-spacing: -.015em; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tile .v small { font-size: 15px; font-weight: 500; color: var(--ink2); letter-spacing: 0; }
-.tile .d { color: var(--ink2); font-size: 13px; margin-top: 3px; }
-.meters { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 9px 12px; margin-top: 8px; font-size: 13px; }
-.meter, .meter .mh { display: contents; }
-.meters { grid-auto-flow: dense; } .meter .ml { grid-column: 1; } .meter .tr { grid-column: 2; } .meter .mv { grid-column: 3; }
-.meter .ml { color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.meter .tr { height: 8px; border-radius: 4px; background: var(--grid); overflow: hidden; }
-.meter .fi { height: 100%; border-radius: 4px; background: var(--s1); min-width: 2px; }
-.meter .mv { font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; text-align: right; min-width: 92px; }
-.sev { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
-.sev svg { width: 14px; height: 14px; flex: none; }
-.sev.hoog { color: var(--crit-ink); font-weight: 600; }
+main { max-width: 1680px; margin: 0 auto; padding: 14px 16px 40px; }
+
+/* panels */
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 3px; margin-bottom: 14px; min-width: 0; }
+.ph { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; padding: 8px 14px; min-height: 42px; border-bottom: 1px solid var(--line); background: var(--raise); }
+.ph h2 { font-size: 14px; font-weight: 650; margin: 0; }
+.ph .meta { color: var(--ink2); font-size: 13px; }
+.ph .end { margin-left: auto; display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; }
+.pb { padding: 12px 14px 14px; }
+.charts { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 14px; margin-bottom: 14px; }
+.charts > .panel { margin-bottom: 0; }
+
+/* alarm panel */
+.alarms .ph h2 { font-size: 18px; }
+.alarms .ph .cnt { font-size: 18px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; }
+.seg { display: inline-flex; }
+.seg button { font: inherit; font-size: 13px; border: 1px solid var(--line); background: var(--surface); color: var(--ink2); padding: 3px 10px; cursor: pointer; min-height: 28px; white-space: nowrap; margin-left: -1px; }
+.seg button:first-child { border-radius: 3px 0 0 3px; margin-left: 0; }
+.seg button:last-child { border-radius: 0 3px 3px 0; }
+.seg button:hover { color: var(--ink); background: var(--raise); }
+.seg button[aria-pressed="true"] { background: var(--brand-solid); border-color: var(--brand-solid); color: #fff; position: relative; }
+.search { position: relative; width: 220px; }
+.search input { width: 100%; font: inherit; font-size: 13px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 3px; padding: 3px 8px 3px 28px; min-height: 28px; }
+.search input:focus { border-color: var(--brand); outline: none; box-shadow: 0 0 0 1px var(--brand); }
+.search input::placeholder { color: var(--ink3); }
+.search svg { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); width: 14px; height: 14px; color: var(--ink3); }
+.count { color: var(--ink2); font-size: 13px; white-space: nowrap; }
+
+/* tables */
+.tscroll { overflow: auto; max-height: 560px; }
+table { border-collapse: separate; border-spacing: 0; width: 100%; }
+th, td { text-align: left; padding: 7px 12px; border-bottom: 1px solid var(--grid); vertical-align: middle; }
+td { font-variant-numeric: tabular-nums; white-space: nowrap; }
+thead th { position: sticky; top: 0; background: var(--surface); color: var(--ink2); font-weight: 600; font-size: 12.5px; z-index: 1; box-shadow: inset 0 -1px 0 var(--line); border-bottom: 0; white-space: nowrap; }
+th.n, td.n { text-align: right; }
+th button { font: inherit; color: inherit; background: none; border: 0; padding: 2px 0; cursor: pointer; display: inline-flex; gap: 4px; align-items: center; }
+th button:hover { color: var(--ink); }
+th button .ar { opacity: .6; font-size: 11px; }
+th[aria-sort] button .ar { opacity: 1; color: var(--brand-ink); }
+#list { font-size: 16px; }
+#list td { padding: 9px 14px; line-height: 1.3; vertical-align: middle; }
+#list td.kc { width: 1%; padding-right: 32px; }
+#list thead th { padding: 7px 14px; }
+#list tbody tr { cursor: pointer; }
+#list tbody tr:hover td { background: var(--brand-wash); }
+#list tbody tr.isnew td { background: var(--crit-wash); }
+#list tbody tr.isnew td:first-child { box-shadow: inset 4px 0 0 var(--crit); }
+#list tbody tr.sel td { background: var(--brand-wash2); }
+#list tbody tr.sel td:first-child { box-shadow: inset 3px 0 0 var(--brand); }
+td .key { font: inherit; font-family: var(--mono); font-size: 16.5px; font-weight: 600; color: var(--ink); background: none; border: 0; padding: 0; cursor: pointer; text-align: left; word-break: break-all; }
+td.ports { white-space: normal; min-width: 220px; font-family: var(--mono); font-size: 14px; color: var(--ink2); }
+td.t { font-family: var(--mono); font-size: 14.5px; }
+td.d { font-weight: 600; }
+.new { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 13px; font-weight: 700; line-height: 1; color: #fff; background: var(--crit); border-radius: 2px; padding: 3px 6px; margin-left: 10px; vertical-align: 1px; }
+.sev { display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+.sev svg { width: 14px; height: 14px; flex: none; align-self: center; }
+.sev.hoog { color: var(--ink); }
 .sev.laag { color: var(--ink2); }
+.kind { display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; color: var(--ink2); }
+.kind svg { width: 10px; height: 10px; align-self: center; }
+.listfoot:empty { display: none; }
+.listfoot { color: var(--ink2); font-size: 12.5px; padding: 7px 14px; border-top: 1px solid var(--line); background: var(--raise); }
 
 /* empty state */
-.empty { background: var(--surface); border-radius: 16px; box-shadow: 0 0 0 1px var(--ring), var(--shadow); padding: 40px 28px; display: grid; grid-template-columns: auto minmax(0, 62ch); justify-content: center; gap: 32px; align-items: center; margin-bottom: 16px; }
-.empty .art { width: 132px; height: 132px; border-radius: 50%; background: var(--brand-wash); display: grid; place-items: center; }
-.empty .art svg { width: 76px; height: 76px; border-radius: 18px; }
-.empty h2 { font-size: 20px; margin: 0 0 6px; }
-.empty p { margin: 0 0 10px; color: var(--ink2); max-width: 62ch; }
-.steps { display: flex; gap: 8px 22px; flex-wrap: wrap; margin-top: 14px; padding: 0; list-style: none; font-size: 13.5px; color: var(--ink2); }
-.steps li { display: flex; align-items: center; gap: 8px; }
-.steps i { width: 22px; height: 22px; border-radius: 50%; background: var(--brand-wash2); color: var(--brand-ink); font-style: normal; font-weight: 700; font-size: 12px; display: grid; place-items: center; }
+.empty .pb { padding: 22px 16px 24px; }
+.empty h3 { font-size: 17px; margin: 0 0 4px; }
+.empty p { margin: 0; color: var(--ink2); max-width: 80ch; }
+.empty dl { display: grid; grid-template-columns: max-content 1fr; gap: 3px 16px; margin: 14px 0 0; font-size: 13px; }
+.empty dt { color: var(--ink2); }
+.empty dd { margin: 0; word-break: break-all; }
 
-/* filters */
-.filters { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin: 4px 0 14px; position: sticky; top: 0; z-index: 5; padding: 10px 0; background: var(--page); }
-.seg { display: inline-flex; background: var(--surface); border-radius: 10px; padding: 3px; box-shadow: 0 0 0 1px var(--ring); }
-.seg button { font: inherit; font-size: 13.5px; border: 0; background: transparent; color: var(--ink2); padding: 6px 12px; border-radius: 7px; cursor: pointer; min-height: 32px; white-space: nowrap; }
-.seg button:hover { color: var(--ink); }
-.seg button[aria-pressed="true"] { background: var(--brand-wash2); color: var(--ink); font-weight: 600; }
-.search { position: relative; flex: 1 1 200px; max-width: 320px; }
-.search input { width: 100%; font: inherit; font-size: 14px; color: var(--ink); background: var(--surface); border: 0; border-radius: 10px; box-shadow: 0 0 0 1px var(--ring); padding: 8px 12px 8px 34px; min-height: 38px; }
-.search input::placeholder { color: var(--ink3); }
-.search svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--ink3); }
-.count { color: var(--ink2); font-size: 13px; margin-left: auto; }
+/* key figures */
+.stats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1px; background: var(--grid); }
+.stat { padding: 10px 14px 11px; min-width: 0; background: var(--surface); }
+.stat .l { color: var(--ink2); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stat .v { font-size: 22px; line-height: 1.2; font-weight: 600; font-variant-numeric: tabular-nums; margin-top: 2px; white-space: nowrap; }
+.stat .v small { font-size: 13px; font-weight: 400; color: var(--ink2); }
+.stat .d { color: var(--ink2); font-size: 13px; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stat .d .sev { font-size: 12.5px; }
+.meters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--grid); }
+.meter { padding: 9px 14px 11px; border-right: 1px solid var(--grid); min-width: 0; }
+.meter:last-child { border-right: 0; }
+.meter .mh { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; margin-bottom: 6px; }
+.meter .ml { color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.meter .mv { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.meter .mv span { color: var(--ink2); }
+.meter .tr { height: 6px; background: var(--grid); }
+.meter .fi { height: 100%; background: var(--brand); min-width: 2px; }
 
-/* cards */
-.card { background: var(--surface); border-radius: 14px; padding: 18px 20px 20px; box-shadow: 0 0 0 1px var(--ring), var(--shadow); margin-bottom: 16px; min-width: 0; }
-.card h2 { font-size: 16.5px; margin: 0 0 3px; letter-spacing: -.005em; }
-.card .sub { color: var(--ink2); margin: 0 0 12px; font-size: 14px; max-width: 80ch; }
-.grid2 { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 16px; }
-.grid2 > .card { margin-bottom: 0; }
-.row2 { margin-bottom: 16px; }
-.hero { font-size: 15px; margin: 2px 0 12px; color: var(--ink2); }
-.hero b { font-size: 30px; line-height: 1; color: var(--ink); font-weight: 650; margin-right: 4px; letter-spacing: -.02em; }
-.legend { display: flex; gap: 6px 16px; color: var(--ink2); font-size: 13px; margin: 0 0 10px; flex-wrap: wrap; align-items: center; }
-.legend span { display: inline-flex; align-items: center; gap: 6px; }
-.legend svg { width: 14px; height: 14px; flex: none; }
+/* charts */
+.legend { display: flex; gap: 4px 14px; color: var(--ink2); font-size: 12.5px; flex-wrap: wrap; align-items: center; }
+.legend span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.legend svg { width: 12px; height: 12px; flex: none; }
 .chart { display: block; width: 100%; overflow: visible; }
 svg text { font: 12px system-ui, -apple-system, "Segoe UI", sans-serif; fill: var(--ink2); }
-svg text.k { font-family: var(--mono); font-size: 11.5px; fill: var(--ink); }
+svg text.k { font-family: var(--mono); font-size: 12px; fill: var(--ink); }
 svg .bin { cursor: default; }
 svg .bin:focus { outline: none; }
 svg .bin:focus-visible .hit { stroke: var(--brand); stroke-width: 2; }
-.tlwrap { max-height: 470px; overflow: auto; scrollbar-gutter: stable; border-radius: 8px; overscroll-behavior: contain; }
+.tlwrap { max-height: 420px; overflow: auto; scrollbar-gutter: stable; overscroll-behavior: contain; }
 .tlaxis { position: sticky; top: 0; z-index: 1; background: var(--surface); }
 #tl:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
 .gwrap { position: relative; }
-#graph { width: 100%; height: 480px; display: block; touch-action: none; cursor: grab; border-radius: 8px; background: radial-gradient(ellipse at center, var(--raise), var(--surface) 70%); }
+#graph { width: 100%; height: 400px; display: block; touch-action: none; cursor: grab; background: var(--surface); }
 #graph.drag { cursor: grabbing; }
-.legrow { display: flex; align-items: center; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; margin: 0 0 10px; }
-.legrow .legend { margin: 0; }
-.legrow .btn { box-shadow: 0 0 0 1px var(--ring); }
-.note { color: var(--ink2); font-size: 13px; margin: 10px 0 0; }
+.note { color: var(--ink2); font-size: 12.5px; margin: 8px 0 0; }
+.note:empty { display: none; }
 
-/* tables */
-.tscroll { overflow: auto; max-height: 560px; border-radius: 8px; }
-table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 14px; }
-th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--grid); vertical-align: middle; }
-td { font-variant-numeric: tabular-nums; white-space: nowrap; }
-td.ports { white-space: normal; min-width: 180px; }
-thead th { position: sticky; top: 0; background: var(--surface); color: var(--ink2); font-weight: 600; font-size: 12.5px; z-index: 1; box-shadow: inset 0 -1px 0 var(--axis); border-bottom: 0; white-space: nowrap; }
-th.n, td.n { text-align: right; }
-th button { font: inherit; color: inherit; background: none; border: 0; padding: 4px 2px; cursor: pointer; display: inline-flex; gap: 4px; align-items: center; }
-th button:hover { color: var(--ink); }
-th button .ar { opacity: .35; font-size: 10px; }
-th[aria-sort] button .ar { opacity: 1; color: var(--brand-ink); }
-tbody tr { cursor: pointer; }
-tbody tr:hover td { background: var(--brand-wash); }
-tbody tr.sel td { background: var(--brand-wash2); }
-td .key { font: inherit; font-family: var(--mono); font-size: 13px; color: var(--ink); background: none; border: 0; padding: 0; cursor: pointer; text-align: left; word-break: break-all; }
-td .ports { color: var(--ink2); font-family: var(--mono); font-size: 12.5px; }
-.kind { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-.kind svg { width: 11px; height: 11px; }
-.store td, .store th { white-space: nowrap; }
+/* collapsible */
+details.panel > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; padding: 8px 14px; min-height: 40px; background: var(--raise); font-weight: 650; font-size: 14px; }
+details.panel > summary::-webkit-details-marker { display: none; }
+details.panel > summary::before { content: ""; width: 0; height: 0; border-left: 5px solid var(--ink2); border-top: 4px solid transparent; border-bottom: 4px solid transparent; }
+details.panel[open] > summary::before { transform: rotate(90deg); }
+details.panel[open] > summary { border-bottom: 1px solid var(--line); }
+details.panel > summary .meta { font-weight: 400; color: var(--ink2); font-size: 13px; }
+.store td, .store th { white-space: nowrap; font-size: 13.5px; }
 .store td.vis { width: 34%; min-width: 180px; padding-top: 4px; padding-bottom: 4px; }
-.store tr:hover td { background: transparent; }
-.store tbody tr { cursor: default; }
-.foot { color: var(--ink3); font-size: 12.5px; text-align: center; margin-top: 26px; }
-.foot svg { width: 16px; height: 16px; vertical-align: -3px; border-radius: 4px; margin-right: 4px; }
+.uitleg { margin: 0; padding-left: 18px; color: var(--ink2); max-width: 100ch; }
+.uitleg li { margin: 0 0 6px; }
+.uitleg b { color: var(--ink); font-weight: 600; }
+.foot { color: var(--ink3); font-size: 12px; margin-top: 18px; }
 
-#tip { position: fixed; pointer-events: none; background: var(--surface); color: var(--ink); box-shadow: 0 8px 24px rgba(0,0,0,.18), 0 0 0 1px var(--ring);
-  border-radius: 10px; padding: 10px 12px; font-size: 13px; display: none; max-width: 340px; z-index: 50; }
-#tip .h { display: flex; gap: 8px; align-items: baseline; margin-bottom: 6px; }
+#tip { position: fixed; pointer-events: none; background: var(--surface); color: var(--ink); border: 1px solid var(--line); box-shadow: 0 2px 6px rgba(0,0,0,.12);
+  border-radius: 3px; padding: 8px 10px; font-size: 13px; display: none; max-width: 340px; z-index: 50; }
+#tip .h { display: flex; gap: 8px; align-items: baseline; margin-bottom: 5px; }
 #tip .h b { font-family: var(--mono); font-size: 13px; word-break: break-all; }
 #tip dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0; }
 #tip dt { color: var(--ink2); }
 #tip dd { margin: 0; font-variant-numeric: tabular-nums; }
 
-@media (max-width: 980px) {
-  .tile { grid-column: span 6; } .tile.wide { grid-column: span 12; }
-  .grid2 { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 1100px) {
+  .charts { grid-template-columns: minmax(0, 1fr); }
+  .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #list td { padding: 9px 8px; }
+  #list td.kc { padding-right: 16px; }
+  #list thead th { padding: 7px 8px; }
+  #list td:first-child, #list th:first-child { padding-left: 12px; }
+  #list td:last-child, #list th:last-child { padding-right: 12px; }
+  td.ports { min-width: 110px; }
 }
-@media (max-width: 560px) {
-  main { padding: 16px 12px 40px; }
-  .tile { grid-column: span 6; padding: 12px 13px; } .tile .v { font-size: 21px; }
-  .tiles { gap: 10px; }
-  .meters { display: block; } .meter { display: block; margin-bottom: 10px; } .meter .mh { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 5px; } .meter .mv { min-width: 0; }
-  .empty { grid-template-columns: minmax(0, 1fr); justify-content: stretch; padding: 28px 20px; justify-items: start; } .empty .art { width: 96px; height: 96px; } .empty .art svg { width: 56px; height: 56px; }
-  .card { padding: 16px 14px; }
-  #graph { height: 380px; }
-  .count { margin-left: 0; width: 100%; }
-  .search { max-width: none; }
-  .top .status { width: 100%; }
+@media (max-width: 700px) {
+  main { padding: 10px 8px 32px; }
+  .meters { grid-template-columns: minmax(0, 1fr); }
+  .meter { border-right: 0; border-bottom: 1px solid var(--grid); }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .search { width: 100%; }
+  .ph .end { margin-left: 0; width: 100%; }
+  #graph { height: 340px; }
+  #list { font-size: 14.5px; }
+  td .key { font-size: 14.5px; }
 }
-@media (max-width: 380px) { .tile { grid-column: span 12; } }
-@media (prefers-reduced-motion: reduce) { .pill.live .dot::after { animation: none; } }
 @media (forced-colors: active) { .meter .fi { background: Highlight; } .dot { forced-color-adjust: none; } }
 </style>
 </head>
 <body>
+<header class="top">
+  <div class="brand">
+    <svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="12" fill="#1b64be"/><path d="M45 15C33 9 17 14 20 24S43 34 44 43 30 55 18 49" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="32.5" cy="33" r="5.4" fill="#f5b83d" stroke="#1b64be" stroke-width="1.6"/></svg>
+    <h1>SilkLog</h1><span class="ver" id="ver"></span>
+  </div>
+  <div class="src" id="src"></div>
+  <div class="status">
+    <span class="hdr-alarm" id="hdralarm"></span>
+    <div class="pill" id="pill" role="status" aria-live="polite"><span class="dot" aria-hidden="true"></span><span id="pilltxt"></span></div>
+    <button class="btn" id="pause" type="button" hidden></button>
+  </div>
+</header>
+
 <main>
-  <header class="top">
-    <svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="15" fill="#1b64be"/><path d="M45 15C33 9 17 14 20 24S43 34 44 43 30 55 18 49" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><path d="M10 33H54" stroke="#fff" stroke-opacity=".35" stroke-width="1.5" stroke-linecap="round"/><circle cx="32.5" cy="33" r="4.6" fill="#f5b83d" stroke="#1b64be" stroke-width="1.6"/></svg>
-    <div class="ttl">
-      <h1>SilkLog</h1>
-      <p class="tag">Een fijne draad door je firewall-log: elke trage poging blijft 100 dagen hangen.</p>
-    </div>
-    <div class="status">
-      <div class="pill" id="pill" role="status" aria-live="polite"><span class="dot" aria-hidden="true"></span><span id="pilltxt"></span></div>
-      <button class="btn" id="pause" type="button" hidden></button>
-    </div>
-  </header>
-
-  <section class="tiles" id="tiles" aria-label="Kerncijfers"></section>
-
-  <section class="empty" id="empty" hidden aria-labelledby="emptyh">
-    <div class="art" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="15" fill="#1b64be"/><g transform="translate(-1 -1)"><g fill="#fff"><rect x="24" y="19" width="31" height="23" rx="11.5"/><rect x="27" y="34" width="8" height="16" rx="3"/><rect x="44" y="34" width="8" height="16" rx="3"/><circle cx="22" cy="27" r="11.5"/></g><path d="M15 29Q9.5 41 16.5 48.5" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M54 24.5q3.5 3 3 9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M26 18.6C35 16.5 39.5 25 34.5 32.3 32.5 35.3 28.8 35.8 26.3 33.8" fill="none" stroke="#1b64be" stroke-width="2.6" stroke-linecap="round"/><circle cx="18" cy="24.5" r="2" fill="#1b64be"/></g></svg></div>
-    <div>
-      <h2 id="emptyh">SilkLog houdt de wacht</h2>
-      <p>Er zijn nog geen alarmen, en dat is normaal in het begin. SilkLog leest het firewall-log mee en onthoudt elke bron en elk netwerk <b>100 dagen</b>, met een vast geheugen dat niet groeit.</p>
-      <p>Een scanner die maar af en toe één poort probeert, valt bij andere detectors na een paar minuten uit beeld. Hier telt elke poging mee, tot het patroon duidelijk is. Dan verschijnt het alarm vanzelf op deze pagina.</p>
-      <ol class="steps"><li><i>1</i>Log meelezen</li><li><i>2</i>100 dagen onthouden</li><li><i>3</i>Alarm bij een patroon</li></ol>
+  <section class="panel empty" id="empty" hidden aria-labelledby="emptyh">
+    <div class="ph"><h2>Alarmen</h2><span class="cnt meta">0</span></div>
+    <div class="pb">
+      <h3 id="emptyh">Geen alarmen</h3>
+      <p>SilkLog leest het firewall-log mee en onthoudt elke bron en elk netwerk 100 dagen. Zodra een bron genoeg verschillende poorten heeft geprobeerd, verschijnt het alarm hier.</p>
+      <dl id="emptymeta"></dl>
     </div>
   </section>
 
-  <div id="content">
-    <div class="filters" role="toolbar" aria-label="Filters voor alle grafieken en de tabel">
-      <div class="seg" role="group" aria-label="Soort" id="fT">
-        <button type="button" data-v="">Alles</button><button type="button" data-v="0">Bronnen</button><button type="button" data-v="1">Netwerken</button>
-      </div>
-      <div class="seg" role="group" aria-label="Ernst" id="fE">
-        <button type="button" data-v="">Elke ernst</button><button type="button" data-v="1">Hoog</button><button type="button" data-v="0">Laag</button>
-      </div>
-      <label class="search"><span class="sr">Zoek op IP-adres, netwerk of poort</span>
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="4.8"/><path d="m10.6 10.6 3.4 3.4" stroke-linecap="round"/></svg>
-        <input id="q" type="search" placeholder="Zoek IP, netwerk of poort" autocomplete="off" spellcheck="false">
-      </label>
-      <span class="count" id="count" aria-live="polite"></span>
-    </div>
-
-    <div class="grid2 row2">
-      <section class="card" aria-labelledby="h-dur">
-        <h2 id="h-dur">Hoe lang voor het alarm</h2>
-        <p class="sub">Tijd tussen de eerste poging en het alarm. Wat rechts van de streep valt, waren andere detectors al vergeten.</p>
-        <p class="hero" id="durhero"></p>
-        <div class="legend" aria-hidden="true"><span><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="var(--s1)"/></svg>bron</span><span><svg viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="2" width="10" height="10" rx="2.5" fill="var(--s2)"/></svg>netwerk</span></div>
-        <svg id="dur" class="chart" role="group" aria-label="Aantal alarmen per wachttijd"></svg>
-      </section>
-      <section class="card" aria-labelledby="h-g">
-        <h2 id="h-g">Wie scant welke poorten</h2>
-        <p class="sub">Dezelfde koppelingen als de Graph view in Obsidian. Sleep om te schuiven, klik om te selecteren, klik een poort om erop te zoeken.</p>
-        <div class="legrow"><div class="legend" aria-hidden="true"><span><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="var(--s1)"/></svg>bron</span><span><svg viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="2" width="10" height="10" rx="2.5" fill="var(--s2)"/></svg>netwerk</span><span><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="3.6" fill="var(--s3)"/></svg>poort</span><span><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="4.2" fill="none" stroke="var(--ink2)" stroke-width="2"/></svg>open = ernst laag</span></div>
-          <button class="btn" type="button" id="relayout">Opnieuw schikken</button></div>
-        <div class="gwrap">
-          <canvas id="graph" tabindex="0" role="img" aria-label="Netwerkgrafiek van bronnen, netwerken en poorten. Gebruik pijltjes links en rechts om langs de bronnen te gaan, Enter om te selecteren. Alle gegevens staan ook in de tabel Alle alarmen."></canvas>
+  <section class="panel alarms" id="content" aria-labelledby="h-list">
+    <div class="ph">
+      <h2 id="h-list">Alarmen</h2><span class="cnt" id="alarmcnt"></span>
+      <div class="end">
+        <div class="toolbar" role="toolbar" aria-label="Filters voor de tabel en alle grafieken">
+          <div class="seg" role="group" aria-label="Soort" id="fT">
+            <button type="button" data-v="">Alles</button><button type="button" data-v="0">Bronnen</button><button type="button" data-v="1">Netwerken</button>
+          </div>
+          <div class="seg" role="group" aria-label="Ernst" id="fE">
+            <button type="button" data-v="">Elke ernst</button><button type="button" data-v="1">Hoog</button><button type="button" data-v="0">Laag</button>
+          </div>
+          <label class="search"><span class="sr">Zoek op IP-adres, netwerk of poort</span>
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="4.8"/><path d="m10.6 10.6 3.4 3.4" stroke-linecap="round"/></svg>
+            <input id="q" type="search" placeholder="Zoek IP, netwerk of poort" autocomplete="off" spellcheck="false">
+          </label>
         </div>
-        <p class="note" id="gnote"></p>
-      </section>
+        <span class="count" id="count" aria-live="polite"></span>
+      </div>
     </div>
+    <div class="tscroll" id="listwrap"><table id="list"></table></div>
+    <div class="listfoot" id="listsub"></div>
+  </section>
 
-    <section class="card" aria-labelledby="h-tl">
-      <h2 id="h-tl">Van eerste poging tot alarm</h2>
-      <p class="sub">Elke regel is één alarm, gesorteerd op de eerste poging. De lijn loopt van de eerste poging tot het alarm. Ter vergelijking: Zeek vergeet na 5 minuten, psd na 3 seconden.</p>
-      <div class="legend" aria-hidden="true"><span><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="var(--s1)"/></svg>bron</span><span><svg viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="2" width="10" height="10" rx="2.5" fill="var(--s2)"/></svg>netwerk</span><span><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="var(--ink2)"/></svg>alarm, ernst hoog</span><span><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="4.2" fill="none" stroke="var(--ink2)" stroke-width="2"/></svg>alarm, ernst laag</span></div>
-      <div class="tlwrap" id="tlwrap">
-        <svg class="tlaxis chart" id="tlaxis" aria-hidden="true"></svg>
-        <svg id="tl" class="chart" tabindex="0" role="img" aria-label="Tijdlijn van de alarmen. Pijltjes omhoog en omlaag om door de regels te gaan, Enter om te selecteren."></svg>
+  <section class="panel" aria-label="Kerncijfers">
+    <div id="tiles"></div>
+  </section>
+
+  <div class="charts needs-data">
+    <section class="panel" aria-labelledby="h-dur">
+      <div class="ph"><h2 id="h-dur">Tijd tot alarm</h2>
+        <div class="end legend" aria-hidden="true"><span><svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.5" fill="var(--s1)"/></svg>bron</span><span><svg viewBox="0 0 12 12"><rect x="1.5" y="1.5" width="9" height="9" rx="1" fill="var(--s2)"/></svg>netwerk</span></div></div>
+      <div class="pb">
+        <svg id="dur" class="chart" role="group" aria-label="Aantal alarmen per wachttijd"></svg>
       </div>
     </section>
-
-    <section class="card" aria-labelledby="h-list">
-      <h2 id="h-list">Alle alarmen</h2>
-      <p class="sub" id="listsub"></p>
-      <div class="tscroll" id="listwrap"><table id="list"></table></div>
+    <section class="panel" aria-labelledby="h-g">
+      <div class="ph"><h2 id="h-g">Bronnen en poorten</h2>
+        <div class="end"><div class="legend" aria-hidden="true"><span><svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.5" fill="var(--s1)"/></svg>bron</span><span><svg viewBox="0 0 12 12"><rect x="1.5" y="1.5" width="9" height="9" rx="1" fill="var(--s2)"/></svg>netwerk</span><span><svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="3" fill="var(--s3)"/></svg>poort</span><span><svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="3.8" fill="none" stroke="var(--ink2)" stroke-width="1.6"/></svg>open = ernst laag</span></div>
+        <button class="btn" type="button" id="relayout">Opnieuw schikken</button></div></div>
+      <div class="pb">
+        <div class="gwrap">
+          <canvas id="graph" tabindex="0" role="img" aria-label="Netwerkgrafiek van bronnen, netwerken en poorten. Gebruik pijltjes links en rechts om langs de bronnen te gaan, Enter om te selecteren. Alle gegevens staan ook in de tabel Alarmen."></canvas>
+        </div>
+        <p class="note" id="gnote"></p>
+      </div>
     </section>
   </div>
 
-  <section class="card" aria-labelledby="h-store">
-    <h2 id="h-store">Opslag bij meer pogingen</h2>
-    <p class="sub">Het geheugen van SilkLog is vast: het groeit niet mee met het aantal pogingen. Ter vergelijking: alles bewaren als ruwe logregels.</p>
-    <div class="legend" aria-hidden="true"><span><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="var(--s1)"/></svg>SilkLog (werkgeheugen + state.fwr)</span><span><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="var(--s2)"/></svg>ruwe logs</span><span style="color:var(--ink3)">schaal: elke streep is ×1000</span></div>
-    <div class="tscroll" style="max-height:none"><table class="store" id="store"></table></div>
-    <p class="note" id="storenote"></p>
+  <section class="panel needs-data" aria-labelledby="h-tl">
+    <div class="ph"><h2 id="h-tl">Tijdlijn: eerste poging tot alarm</h2>
+      <div class="end legend" aria-hidden="true"><span><svg viewBox="0 0 12 12"><path d="M1 6H11" stroke="var(--s1)" stroke-width="2"/></svg>bron</span><span><svg viewBox="0 0 12 12"><path d="M1 6H11" stroke="var(--s2)" stroke-width="2"/></svg>netwerk</span><span><svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.5" fill="var(--s1)"/></svg>alarm, ernst hoog</span><span><svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="3.8" fill="none" stroke="var(--s1)" stroke-width="1.6"/></svg>alarm, ernst laag</span></div></div>
+    <div class="tlwrap" id="tlwrap">
+      <svg class="tlaxis chart" id="tlaxis" aria-hidden="true"></svg>
+      <svg id="tl" class="chart" tabindex="0" role="img" aria-label="Tijdlijn van de alarmen. Pijltjes omhoog en omlaag om door de regels te gaan, Enter om te selecteren."></svg>
+    </div>
   </section>
+
+  <details class="panel" id="storebox">
+    <summary>Opslag bij meer pogingen <span class="meta">SilkLog tegenover ruwe logs</span></summary>
+    <div class="pb">
+      <div class="legend" aria-hidden="true" style="margin-bottom:8px"><span><svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.5" fill="var(--s1)"/></svg>SilkLog (werkgeheugen + state.fwr)</span><span><svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.5" fill="var(--s2)"/></svg>ruwe logs</span><span style="color:var(--ink3)">schaal: elke streep is ×1000</span></div>
+      <div class="tscroll" style="max-height:none"><table class="store" id="store"></table></div>
+      <p class="note" id="storenote"></p>
+    </div>
+  </details>
+
+  <details class="panel">
+    <summary>Uitleg</summary>
+    <div class="pb">
+      <ul class="uitleg">
+        <li><b>Alarmen</b>: klik een rij om die bron in de grafieken te markeren, klik een kolomkop om te sorteren. <b>Tijd tot alarm</b> is de tijd tussen de eerste poging en het alarm. Een alarm dat binnenkomt terwijl deze pagina open staat, krijgt 10 minuten het label <b>nieuw</b>.</li>
+        <li><b>Tijd tot alarm (grafiek)</b>: de stippellijnen zijn de bewaartermijnen van psd (3 seconden) en Zeek (5 minuten). Alarmen in het grijze vlak rechts van de lijn bij Zeek zouden die twee niet meer geven; SilkLog bewaart een bron 100 dagen.</li>
+        <li><b>Bronnen en poorten</b>: dezelfde koppelingen als de Graph view in Obsidian. Sleep om te schuiven, klik een bron om te selecteren, klik een poort om erop te zoeken.</li>
+        <li><b>Tijdlijn</b>: elke regel is één alarm, gesorteerd op de eerste poging. De lijn loopt van de eerste poging tot het alarm.</li>
+        <li><b>Geheugen</b>: het geheugen heeft een vast plafond. Vol is geen probleem: de oudste en minst verdachte bronnen maken plaats.</li>
+      </ul>
+    </div>
+  </details>
 
   <p class="foot" id="foot"></p>
 </main>
@@ -291,14 +341,17 @@ const p2 = n => String(n).padStart(2, '0');
 const hm = t => { const d = new Date(t * 1000); return p2(d.getUTCHours()) + ':' + p2(d.getUTCMinutes()); };
 const dm = t => { const d = new Date(t * 1000); return d.getUTCDate() + ' ' + MON[d.getUTCMonth()]; };
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const narrow = () => innerWidth < 560;
 const ICON = {
   hoog: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.6 15 14H1z" fill="var(--crit)"/><path d="M8 6v3.6" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><circle cx="8" cy="11.7" r="1" fill="#fff"/></svg>',
-  laag: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.6" fill="none" stroke="var(--ink3)" stroke-width="1.8"/></svg>',
+  laag: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.4" fill="none" stroke="var(--ink3)" stroke-width="1.8"/></svg>',
 };
 const sev = h => `<span class="sev ${h ? 'hoog' : 'laag'}">${h ? ICON.hoog : ICON.laag}${h ? 'hoog' : 'laag'}</span>`;
-const kindSw = t => `<svg viewBox="0 0 12 12" aria-hidden="true">${t ? '<rect x="1" y="1" width="10" height="10" rx="2.5" fill="var(--s2)"/>' : '<circle cx="6" cy="6" r="5" fill="var(--s1)"/>'}</svg>`;
+const kindSw = t => `<svg viewBox="0 0 12 12" aria-hidden="true">${t ? '<rect x="1" y="1" width="10" height="10" rx="1" fill="var(--s2)"/>' : '<circle cx="6" cy="6" r="5" fill="var(--s1)"/>'}</svg>`;
 const kind = t => `<span class="kind">${kindSw(t)}${t ? 'netwerk' : 'bron'}</span>`;
+const portList = ps => { const o = []; let i = 0; const v = [...ps].map(Number).sort((a, b) => a - b);
+  while (i < v.length) { let j = i; while (j + 1 < v.length && v[j + 1] === v[j] + 1) j++;
+    if (j - i >= 2) o.push(v[i] + '–' + v[j]); else for (let k = i; k <= j; k++) o.push(String(v[k])); i = j + 1; }
+  return o.join(', '); };
 const short = (s, max) => s.length <= max ? s : s.slice(0, Math.ceil((max - 1) * .55)) + '…' + s.slice(s.length - Math.floor((max - 1) * .45));
 
 // ---------- data
@@ -306,6 +359,16 @@ const A = ALERTS.map((a, i) => ({...a, i, d: Math.max(0, num(a.a) - num(a.f)), s
 const total = num(S.total, A.length), hiN = num(S.hi, A.filter(a => a.h).length), loN = num(S.lo, A.length - A.filter(a => a.h).length);
 const rate = num(S.secs) > 0 && num(S.events) > 0 ? S.events / S.secs : 0;
 const isLive = S.live === true, gen = num(S.gen, 0);
+// live view: an alarm that appeared after this tab was opened is marked "nieuw" for 10 minutes
+// the stored map belongs to one run of silklog.exe (start time + log); another run counts as a first visit
+const seen = (() => { if (!isLive) return {};
+  let m = null; try { m = JSON.parse(sessionStorage.getItem('silklog-seen') || 'null'); } catch (e) {}
+  const run = String(num(S.sinds)) + '|' + (S.bron || '');
+  const first = !m || m.run !== run || typeof m.ids !== 'object' || !m.ids, ids = {}, t = Date.now();
+  for (const a of A) { const id = a.k + '@' + a.a; ids[id] = first ? 0 : (m.ids[id] ?? t); }
+  try { sessionStorage.setItem('silklog-seen', JSON.stringify({run, ids})); } catch (e) {}
+  return ids; })();
+const isNew = a => { const v = seen[a.k + '@' + a.a]; return !!v && Date.now() - v < 600000; };
 
 // ---------- state (hash) + scroll (sessionStorage)
 const st = {t: '', e: '', q: '', sel: '', sort: 'a', dir: -1};
@@ -340,8 +403,8 @@ function tipAt(x, y, html) {
 }
 const hideTip = () => { tip.style.display = 'none'; };
 function alertTip(a) {
-  return `<div class="h"><b>${esc(a.k)}</b></div><div style="display:flex;gap:10px;margin-bottom:6px">${kind(a.t)}${sev(a.h)}</div>
-  <dl><dt>Eerst gezien</dt><dd>${esc(a.wf)}</dd><dt>Alarm</dt><dd>${esc(a.wa)}</dd><dt>Gevolgd</dt><dd>${dur(a.d)}</dd>
+  return `<div class="h"><b>${esc(a.k)}</b></div><div style="display:flex;gap:10px;margin-bottom:5px">${kind(a.t)}${sev(a.h)}</div>
+  <dl><dt>Eerst gezien</dt><dd>${esc(a.wf)}</dd><dt>Alarm</dt><dd>${esc(a.wa)}</dd><dt>Tijd tot alarm</dt><dd>${dur(a.d)}</dd>
   <dt>Poorten</dt><dd>≈ ${nf(a.p)}</dd>${a.s.length ? `<dt>Voorbeeld</dt><dd class="mono">${a.s.slice(0, 8).join(', ')}</dd>` : ''}
   ${a.n && !a.t ? `<dt>Netwerk</dt><dd class="mono">${esc(netLabel(a.n))}</dd>` : ''}</dl>`;
 }
@@ -353,17 +416,29 @@ function netLabel(n) {
 }
 
 // ---------- header / live
+function renderHeader() {
+  $('ver').textContent = S.versie ? 'v' + S.versie : '';
+  $('src').innerHTML = S.bron ? `log <span class="mono">${esc(S.bron)}</span>` : '';
+  if (S.bron) $('src').title = S.bron;
+  const h = $('hdralarm');
+  const fresh = A.filter(isNew).length;
+  h.className = 'hdr-alarm' + (hiN || fresh ? ' on' : '') + (isLive && total ? ' big' : '');
+  h.innerHTML = total ? `${hiN ? ICON.hoog : ICON.laag}${nf(total)} ${total === 1 ? 'alarm' : 'alarmen'}${hiN ? ` · ${nf(hiN)} hoog` : ''}${fresh ? ` · ${nf(fresh)} nieuw` : ''}` : 'geen alarmen';
+  if (fresh) document.title = `(${fresh}) ` + document.title;
+}
 function renderStatus() {
   const pill = $('pill'), txt = $('pilltxt'), now = Date.now() / 1000;
   const when = gen ? (SIM(gen) ? '' : new Date(gen * 1000).toLocaleString('nl-NL', {hour: '2-digit', minute: '2-digit', second: '2-digit', day: 'numeric', month: 'short'})) : '';
   const ago = gen ? Math.max(0, now - gen) : 0;
   const agoTxt = ago < 60 ? 'zojuist' : dur(ago) + ' geleden';
   pill.classList.remove('live', 'stale');
-  if (isLive && gen && ago > 360) { pill.classList.add('stale'); txt.innerHTML = `<b>Live</b> · geen update sinds ${esc(when)} (${agoTxt})`; }
-  else if (isLive) { pill.classList.add('live'); txt.innerHTML = `<b>Live</b> · laatst bijgewerkt ${gen ? esc(when) + ' (' + agoTxt + ')' : 'onbekend'}`; }
-  else txt.innerHTML = `<b>Momentopname</b>${when ? ' · gemaakt ' + esc(when) : ''}`;
+  if (connLost) { pill.classList.add('stale'); txt.innerHTML = '<b>Verbinding kwijt</b> · opnieuw proberen…'; }
+  else if (isLive && gen && ago > 360) { pill.classList.add('stale'); txt.innerHTML = `<b>Live</b> · geen update sinds ${esc(when)} (${agoTxt})`; }
+  else if (isLive) { pill.classList.add('live'); txt.innerHTML = `<b>Live</b> · bijgewerkt ${gen ? esc(when) + ' (' + agoTxt + ')' : 'onbekend'}`; }
+  else txt.innerHTML = `<b>Momentopname</b>${when ? ' · ' + esc(when) : ''}`;
 }
-let paused = false, reloadAt = 0;
+let paused = false, reloadAt = 0, connLost = false, checking = false;
+const canFetch = location.protocol.startsWith('http');
 try { paused = sessionStorage.getItem('silklog-pause') === '1'; } catch (e) {}
 function setupLive() {
   renderStatus(); setInterval(renderStatus, 15000);
@@ -376,40 +451,39 @@ function setupLive() {
   setInterval(() => {
     if (paused || Date.now() < reloadAt) return;
     if (document.activeElement === $('q') && Date.now() - lastType < 4000) return; // niet midden in het typen
-    if (dragging) return;
-    saveScroll(); location.reload();
+    if (dragging || checking) return;
+    if (!canFetch) { saveScroll(); location.reload(); return; }
+    // only reload when the server answers, else the browser would show its own error page
+    checking = true;
+    fetch('/api/data', {cache: 'no-store'}).then(r => { if (!r.ok) throw new Error(r.status); connLost = false; saveScroll(); location.reload(); })
+      .catch(() => { connLost = true; renderStatus(); reloadAt = Date.now() + 10000; })
+      .finally(() => { checking = false; });
   }, 1000);
 }
 let lastType = 0, dragging = false;
 
-// ---------- tiles
+// ---------- key figures
 function meter(label, v, cap, desc) {
   const f = cap ? Math.min(1, v / cap) : 0;
   return `<div class="meter"><div class="mh"><span class="ml" title="${esc(desc)}">${label}</span>
-    <span class="mv">${nf(v)} <span style="color:var(--ink3)">/ ${nf(cap)}</span></span></div>
+    <span class="mv">${nf(v)} <span>/ ${nf(cap)}</span></span></div>
     <div class="tr" role="meter" aria-label="${esc(label)}" aria-valuemin="0" aria-valuemax="${cap}" aria-valuenow="${v}"><div class="fi" style="width:${(f * 100).toFixed(2)}%"></div></div></div>`;
 }
 function renderTiles() {
   const missed = A.filter(a => a.d > 300).length;
-  const t = [];
-  t.push(`<div class="tile"><div class="l">Alarmen</div><div class="v">${nf(total)}</div>
-    <div class="d" style="display:flex;gap:12px;flex-wrap:wrap">${sev(1).replace('hoog</span>', nf(hiN) + ' hoog</span>')}${sev(0).replace('laag</span>', nf(loN) + ' laag</span>')}</div></div>`);
-  t.push(`<div class="tile"><div class="l">Gemist door Zeek</div><div class="v">${A.length ? nf(missed) : '–'}${A.length ? ` <small>van ${nf(A.length)}</small>` : ''}</div>
-    <div class="d">${A.length ? 'alarmen kwamen pas na meer dan 5 minuten' : 'nog niets te vergelijken'}</div></div>`);
-  t.push(`<div class="tile"><div class="l">Pogingen verwerkt</div><div class="v">${nf(num(S.events))}</div>
-    <div class="d">${rate ? (rate >= 1e6 ? nf(rate / 1e6, 1) + ' miljoen' : nf(rate)) + ' per seconde, één kern' : num(S.events) ? 'te snel om te meten' : 'wacht op de eerste logregel'}</div></div>`);
-  t.push(`<div class="tile"><div class="l">Werkgeheugen</div><div class="v">${bytes(S.ram)}</div>
-    <div class="d">vast plafond · state.fwr ${bytes(S.snapshot)}</div></div>`);
-  t.push(`<div class="tile wide"><div class="l">Geheugen in gebruik</div><div class="meters">
+  const cell = (l, v, d, title) => `<div class="stat"${title ? ` title="${esc(title)}"` : ''}><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`;
+  const t = [
+    cell('Alarm na meer dan 5 min', A.length ? nf(missed) : '–', A.length ? `van ${nf(A.length)} ${A.length === 1 ? 'alarm' : 'alarmen'}` : 'nog geen alarmen', 'Alarmen die pas meer dan 5 minuten na de eerste poging kwamen.'),
+    cell('Pogingen verwerkt', nf(num(S.events)), rate ? (rate >= 1e6 ? nf(rate / 1e6, 1) + ' mln' : nf(rate, rate < 10 ? 1 : 0)) + ' per s, één kern' : num(S.events) ? 'te snel om te meten' : 'wacht op de eerste logregel'),
+    cell('Werkgeheugen', bytes(S.ram), 'vast plafond'),
+    cell('Opgeslagen staat', bytes(S.snapshot), 'state.fwr'),
+    cell('Obsidian-notities', nf(num(S.vaultFiles)), bytes(S.vaultBytes) + ' · groeit per alarm'),
+    cell('Bewaartermijn', '100 <small>dagen</small>', 'per bron en netwerk'),
+  ];
+  $('tiles').innerHTML = `<div class="stats">${t.join('')}</div><div class="meters">
     ${meter('Bronnen, actief', num(S.src), num(S.srcCap, 100000), 'IP-adressen die nu worden gevolgd')}
     ${meter('Netwerken', num(S.pre), num(S.preCap, 20000), '/24- en /64-netwerken die nu worden gevolgd')}
-    ${meter('Koude laag, 100 dagen', num(S.cold), num(S.coldCap, 1048576), 'Bronnen die 100 dagen worden onthouden')}</div>
-    <div class="d" style="margin-top:8px">Vol is geen probleem: de oudste en minst verdachte bronnen maken plaats.</div></div>`);
-  t.push(`<div class="tile"><div class="l">Obsidian-notities</div><div class="v">${nf(num(S.vaultFiles))}</div>
-    <div class="d">${bytes(S.vaultBytes)} · groeit per alarm</div></div>`);
-  t.push(`<div class="tile"><div class="l">Onthoudt</div><div class="v">100 <small>dagen</small></div>
-    <div class="d">Zeek 5 minuten · psd 3 seconden</div></div>`);
-  $('tiles').innerHTML = t.join('');
+    ${meter('Koude laag, 100 dagen', num(S.cold), num(S.coldCap, 1048576), 'Bronnen die 100 dagen worden onthouden')}</div>`;
 }
 
 // ---------- filtering
@@ -435,7 +509,7 @@ function select(k, scroll) {
 let view = [];
 function update() {
   view = filtered(); writeHash();
-  $('count').textContent = view.length === A.length ? `${nf(A.length)} alarmen` : `${nf(view.length)} van ${nf(A.length)} alarmen`;
+  $('count').textContent = view.length === A.length ? '' : `${nf(view.length)} van ${nf(A.length)} getoond`;
   renderTimeline(); renderTable(); G.build(view); renderDur();
 }
 
@@ -444,46 +518,44 @@ const SHORT = ['< 3 s', '3 s–5 m', '5 m–1 u', '1 u–1 d', '1–7 d', '7–3
 const BINS = [[0, 3, '< 3 s'], [3, 300, '3 s – 5 min'], [300, 3600, '5 min – 1 uur'], [3600, DAY, '1 uur – 1 dag'], [DAY, 7 * DAY, '1 – 7 dagen'], [7 * DAY, 30 * DAY, '7 – 30 dagen'], [30 * DAY, Infinity, '30+ dagen']];
 function roundTop(x, y, w, h, r) { r = Math.min(r, w / 2, h); return `M${x} ${y + h}V${y + r}Q${x} ${y} ${x + r} ${y}H${x + w - r}Q${x + w} ${y} ${x + w} ${y + r}V${y + h}Z`; }
 function renderDur() {
-  const svg = $('dur'), W = svg.parentElement.clientWidth - 40, nar = W < 460, T = 34, B = nar ? 46 : 34, L = 34, R = 4;
-  const missed = view.filter(a => a.d > 300).length;
-  $('durhero').innerHTML = view.length ? `<b>${Math.round(missed / view.length * 100)}%</b> kwam pas na meer dan 5 minuten. Zeek was die scanner toen al vergeten.` : 'Geen alarmen in deze selectie.';
+  const svg = $('dur'), box = svg.parentElement, cs = getComputedStyle(box);
+  const W = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), nar = W < 460, T = 30, B = nar ? 46 : 34, L = 34, R = 4;
   let H = nar ? 250 : 300;
-  const mine = svg.closest('.card'), other = $('graph').closest('.card');
-  if (getComputedStyle(svg.closest('.grid2')).gridTemplateColumns.trim().split(/\s+/).length > 1) {
+  const mine = svg.closest('.panel'), other = $('graph').closest('.panel');
+  if (getComputedStyle(svg.closest('.charts')).gridTemplateColumns.trim().split(/\s+/).length > 1) {
     const off = svg.getBoundingClientRect().top - mine.getBoundingClientRect().top;
-    H = Math.round(Math.max(280, Math.min(600, other.offsetHeight - off - 22)));
+    H = Math.round(Math.max(260, Math.min(600, other.offsetHeight - off - 16)));
   }
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('height', H); svg.style.width = W + 'px';
   const c = BINS.map(([lo, hi]) => { const r = view.filter(a => a.d >= lo && a.d < hi); return [r.filter(a => !a.t).length, r.filter(a => a.t).length]; });
   const max = Math.max(1, ...c.map(([s, n]) => s + n));
   const step = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500].find(s => max / s <= 4) || Math.ceil(max / 4);
   const top = Math.ceil(max / step) * step, y = v => T + 16 + (H - T - 16 - B) * (1 - v / top), bw = (W - L - R) / BINS.length, w = Math.min(44, bw * .62);
-  let g = `<rect x="${L + 2 * bw}" y="${T - 26}" width="${W - R - L - 2 * bw}" height="${H - B - T + 26}" fill="var(--brand-wash)" rx="6"/>`
-    + `<text x="${L + 2 * bw + 8}" y="${T - 10}" style="fill:var(--brand-ink);font-weight:600">alleen SilkLog onthoudt dit</text>`;
+  let g = `<rect x="${L + 2 * bw}" y="${T - 22}" width="${W - R - L - 2 * bw}" height="${H - B - T + 22}" fill="var(--raise)"/>`
+    + `<text x="${L + 2 * bw + 8}" y="${T - 8}" style="fill:var(--ink2)">&gt; 5 min</text>`;
   for (let v = 0; v <= top; v += step) g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${v ? 'var(--grid)' : 'var(--axis)'}"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end" style="font-variant-numeric:tabular-nums">${nf(v)}</text>`;
   for (const [i, lab] of [[1, 'psd'], [2, 'Zeek']]) {
     const x = L + i * bw;
-    g += `<line x1="${x}" x2="${x}" y1="${T - 26}" y2="${H - B}" stroke="var(--ink3)" stroke-width="1.5"/>`;
-    if (i === 1) g += `<text x="${x - 6}" y="${T - 10}" text-anchor="end" style="fill:var(--ink)">${lab}</text>`;
+    g += `<line x1="${x}" x2="${x}" y1="${T - 22}" y2="${H - B}" stroke="var(--ink3)" stroke-width="1" stroke-dasharray="3 3"/>`
+      + `<text x="${x - 6}" y="${T - 8}" text-anchor="end" style="fill:var(--ink)">${lab}</text>`;
   }
-  g += `<text x="${L + 2 * bw - 6}" y="${T - 10}" text-anchor="end" style="fill:var(--ink)">Zeek</text>`;
   BINS.forEach(([lo, hi, lab], i) => {
     const [s, n] = c[i], cx = L + bw * i + bw / 2, x = cx - w / 2;
     let segs = '';
     const y0 = y(0), ys = y(s), yn = y(s + n);
-    if (s) segs += `<path d="${n ? `M${x} ${y0}V${ys + 1}H${x + w}V${y0}Z` : roundTop(x, ys, w, y0 - ys, 4)}" fill="var(--s1)"/>`;
-    if (n) segs += `<path d="${roundTop(x, yn, w, Math.max(1, (s ? ys - 1 : y0) - yn - (s ? 1 : 0)), 4)}" fill="var(--s2)"/>`;
+    if (s) segs += `<path d="${n ? `M${x} ${y0}V${ys + 1}H${x + w}V${y0}Z` : roundTop(x, ys, w, y0 - ys, 2)}" fill="var(--s1)"/>`;
+    if (n) segs += `<path d="${roundTop(x, yn, w, Math.max(1, (s ? ys - 1 : y0) - yn - (s ? 1 : 0)), 2)}" fill="var(--s2)"/>`;
     if (s + n) segs += `<text x="${cx}" y="${yn - 6}" text-anchor="middle" style="fill:var(--ink);font-variant-numeric:tabular-nums">${nf(s + n)}</text>`;
-    const parts = lab.split(' – '), tiny = bw < 50;
+    const parts = lab.split(' – '), tiny = bw < 92;
     const xl = tiny ? `<text x="${cx}" y="${H - B + 18}" text-anchor="middle">${SHORT[i]}</text>` : nar && parts.length > 1 ? `<text x="${cx}" y="${H - B + 16}" text-anchor="middle">${parts[0]} –</text><text x="${cx}" y="${H - B + 30}" text-anchor="middle">${parts[1]}</text>`
       : `<text x="${cx}" y="${H - B + 18}" text-anchor="middle">${lab}</text>`;
     const al = `${lab}: ${s} ${s === 1 ? 'bron' : 'bronnen'}, ${n} ${n === 1 ? 'netwerk' : 'netwerken'}`;
-    g += `<g class="bin" tabindex="0" role="img" aria-label="${al}" data-b="${i}"><rect class="hit" x="${L + bw * i + 2}" y="${T - 4}" width="${bw - 4}" height="${H - B - T + 4}" fill="transparent" rx="6"/>${segs}${xl}</g>`;
+    g += `<g class="bin" tabindex="0" role="img" aria-label="${al}" data-b="${i}"><rect class="hit" x="${L + bw * i + 2}" y="${T - 4}" width="${bw - 4}" height="${H - B - T + 4}" fill="transparent"/>${segs}${xl}</g>`;
   });
   svg.innerHTML = g;
   const show = (el, x, yy) => { const i = +el.dataset.b, [s, n] = c[i];
     tipAt(x, yy, `<div class="h" style="font-weight:600">${BINS[i][2]}</div><dl><dt>${kind(0)}</dt><dd>${nf(s)}</dd><dt>${kind(1)}</dt><dd>${nf(n)}</dd></dl>
-      ${i < 2 ? `<div class="note" style="margin-top:6px">${i === 0 ? 'Ook psd en Zeek zien dit.' : 'Zeek ziet dit nog, psd niet meer.'}</div>` : '<div class="note" style="margin-top:6px">Zeek en psd waren deze scanner al vergeten.</div>'}`); };
+      <div class="note" style="margin-top:6px">${i === 0 ? 'Binnen de bewaartermijn van psd (3 s) en Zeek (5 min).' : i === 1 ? 'Binnen de bewaartermijn van Zeek (5 min), buiten die van psd.' : 'Na de bewaartermijn van psd en Zeek.'}</div>`); };
   svg.querySelectorAll('.bin').forEach(el => {
     el.addEventListener('mousemove', e => show(el, e.clientX, e.clientY));
     el.addEventListener('mouseleave', hideTip);
@@ -501,12 +573,12 @@ function niceStep(span, px) {
 function renderTimeline() {
   const svg = $('tl'), ax = $('tlaxis'), W = $('tlwrap').clientWidth, nar = W < 520;
   tlRows = [...view].sort((a, b) => a.f - b.f || a.a - b.a);
-  const rh = tlRows.length > 80 ? 20 : 24, L = nar ? 118 : 200, R = 18, AH = 30, H = Math.max(rh * tlRows.length + 8, 60);
+  const rh = tlRows.length > 80 ? 20 : 24, L = nar ? 118 : 200, R = 26, AH = 30, H = Math.max(rh * tlRows.length + 8, 60);
   ax.setAttribute('viewBox', `0 0 ${W} ${AH}`); ax.setAttribute('height', AH); ax.style.width = svg.style.width = W + 'px';
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('height', H);
   if (!tlRows.length) { ax.innerHTML = ''; svg.innerHTML = `<text x="${W / 2}" y="34" text-anchor="middle">Geen alarmen in deze selectie.</text>`; tlGeom = null; return; }
   const t0 = Math.min(...tlRows.map(a => a.f)), t1 = Math.max(...tlRows.map(a => a.a)), span = Math.max(t1 - t0, 60);
-  const pad = span * .02, x = t => L + (t - t0 + pad) / (span + 2 * pad) * (W - L - R);
+  const pad = span * .03, x = t => L + (t - t0 + pad) / (span + 2 * pad) * (W - L - R);
   const sim = SIM(t1), step = niceStep(span, W - L - R);
   let ag = `<line x1="${L}" x2="${W - R}" y1="${AH - .5}" y2="${AH - .5}" stroke="var(--axis)"/>`, gg = '';
   let prevDay = null;
@@ -520,18 +592,18 @@ function renderTimeline() {
     gg += `<line x1="${X}" x2="${X}" y1="0" y2="${H}" stroke="var(--grid)"/>`;
   }
   ax.innerHTML = ag;
-  const maxC = Math.floor((L - 16) / 7);
+  const maxC = Math.floor((L - 16) / 7.3);
   let rows = '';
   tlRows.forEach((a, i) => {
     const yc = 4 + i * rh + rh / 2, c = a.t ? 'var(--s2)' : 'var(--s1)', x1 = x(a.f), x2 = Math.max(x(a.a), x1 + 3), sel = a.k === st.sel;
-    if (sel) rows += `<rect x="0" y="${yc - rh / 2}" width="${W}" height="${rh}" fill="var(--brand-wash2)" rx="4"/>`;
+    if (sel) rows += `<rect x="0" y="${yc - rh / 2}" width="${W}" height="${rh}" fill="var(--brand-wash2)"/>`;
     rows += `<text class="k" x="${L - 12}" y="${yc + 4}" text-anchor="end"${sel ? ' style="font-weight:700"' : ''}>${esc(short(a.k, maxC))}</text>`
       + `<line x1="${x1}" x2="${x2}" y1="${yc}" y2="${yc}" stroke="${c}" stroke-width="2" stroke-linecap="round"/>`
       + `<circle cx="${x1}" cy="${yc}" r="2.6" fill="${c}"/>`
       + (a.h ? `<circle cx="${x2}" cy="${yc}" r="5" fill="${c}" stroke="var(--surface)" stroke-width="2"/>`
              : `<circle cx="${x2}" cy="${yc}" r="4.2" fill="var(--surface)" stroke="${c}" stroke-width="2"/>`);
   });
-  svg.innerHTML = gg + `<rect id="tlhov" x="0" y="0" width="${W}" height="${rh}" fill="var(--brand-wash)" rx="4" visibility="hidden"/>` + rows;
+  svg.innerHTML = gg + `<rect id="tlhov" x="0" y="0" width="${W}" height="${rh}" fill="var(--brand-wash)" visibility="hidden"/>` + rows;
   tlGeom = {rh, W};
 }
 function setupTimeline() {
@@ -559,7 +631,17 @@ function setupTimeline() {
 }
 
 // ---------- alert table
-const COLS = [['h', 'Ernst'], ['k', 'Bron / netwerk'], ['t', 'Soort'], ['f', 'Eerst gezien'], ['a', 'Alarm'], ['d', 'Gevolgd', 'n'], ['p', 'Poorten', 'n'], ['s', 'Voorbeeldpoorten']];
+const COLS = [['h', 'Ernst'], ['k', 'Bron / netwerk'], ['d', 'Tijd tot alarm', 'n'], ['p', 'Poorten', 'n'], ['s', 'Voorbeeldpoorten'], ['a', 'Alarm'], ['f', 'Eerst gezien'], ['t', 'Soort']];
+const CELL = {
+  h: a => `<td>${sev(a.h)}</td>`,
+  k: a => `<td class="kc"><button type="button" class="key" aria-pressed="${a.k === st.sel}">${esc(a.k)}</button></td>`,
+  d: a => `<td class="n d">${dur(a.d)}</td>`,
+  p: a => `<td class="n">${nf(a.p)}</td>`,
+  s: a => `<td class="ports">${portList(a.s.slice(0, 8))}</td>`,
+  a: a => `<td class="t">${esc(a.wa)}${isNew(a) ? '<span class="new">nieuw</span>' : ''}</td>`,
+  f: a => `<td class="t">${esc(a.wf)}</td>`,
+  t: a => `<td>${kind(a.t)}</td>`,
+};
 function renderTable() {
   const tb = $('list');
   const key = st.sort, dir = +st.dir || -1;
@@ -568,10 +650,10 @@ function renderTable() {
   tb.innerHTML = `<caption class="sr">Alle alarmen, gesorteerd op ${COLS.find(c => c[0] === key)?.[1] || 'alarm'}</caption><thead><tr>` + COLS.map(([k, lab, cls]) => k === 's'
     ? `<th scope="col">${lab}</th>`
     : `<th scope="col" class="${cls || ''}"${k === key ? ` aria-sort="${dir > 0 ? 'ascending' : 'descending'}"` : ''}><button type="button" data-k="${k}">${lab}<span class="ar" aria-hidden="true">${k === key ? (dir > 0 ? '▲' : '▼') : '↕'}</span></button></th>`).join('') + '</tr></thead><tbody>'
-    + (rows.length ? rows.map(a => `<tr data-k="${esc(a.k)}"${a.k === st.sel ? ' class="sel" aria-selected="true"' : ''}><td>${sev(a.h)}</td><td><button type="button" class="key" aria-pressed="${a.k === st.sel}">${esc(a.k)}</button></td><td>${kind(a.t)}</td>
-      <td>${esc(a.wf)}</td><td>${esc(a.wa)}</td><td class="n">${dur(a.d)}</td><td class="n">${nf(a.p)}</td><td class="ports">${a.s.slice(0, 8).join(', ')}</td></tr>`).join('')
-      : `<tr><td colspan="8" style="color:var(--ink2);text-align:center;padding:24px">Geen alarmen in deze selectie.</td></tr>`) + '</tbody>';
-  $('listsub').textContent = total > A.length ? `De ${nf(A.length)} nieuwste van ${nf(total)} alarmen sinds de start. Alle alarmen staan ook in alarmen.log en de Obsidian-vault.` : 'Klik een rij om die in de grafieken te markeren. Klik een kolomkop om te sorteren.';
+    + (rows.length ? rows.map(a => `<tr data-k="${esc(a.k)}" class="${[a.h ? 'hi' : '', isNew(a) ? 'isnew' : '', a.k === st.sel ? 'sel' : ''].join(' ').trim()}"${a.k === st.sel ? ' aria-selected="true"' : ''}>${COLS.map(([k]) => CELL[k](a)).join('')}</tr>`).join('')
+      : `<tr><td colspan="${COLS.length}" style="color:var(--ink2);text-align:center;padding:24px">Geen alarmen in deze selectie.</td></tr>`) + '</tbody>';
+  $('listsub').textContent = total > A.length ? `De ${nf(A.length)} nieuwste van ${nf(total)} alarmen; alle alarmen staan in alarmen.log en de Obsidian-vault.` : '';
+  tb.title = 'Klik een rij om die in de grafieken te markeren, klik een kolomkop om te sorteren.';
 }
 function setupTable() {
   $('list').addEventListener('click', e => {
@@ -586,7 +668,7 @@ function setupTable() {
 const G = (() => {
   const cv = $('graph'), pos = new Map();
   let ctx, W = 0, H = 0, dpr = 1, nodes = [], links = [], idx = new Map(), alpha = 0, raf = 0, hover = null, drag = null, kbd = -1, col = {}, hiddenPorts = 0, labelPorts = new Set();
-  const R = {src: 5.5, net: 7, port: 3.6};
+  const R = {src: 5.5, net: 7, port: 3.2};
   function size() {
     dpr = Math.min(devicePixelRatio || 1, 2); W = cv.clientWidth; H = cv.clientHeight;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -661,7 +743,7 @@ const G = (() => {
       const r = R[o.type] + (o.type === 'port' ? Math.min(3, Math.sqrt(o.deg) * .5) : 0), c = col[o.type];
       const low = o.a && !o.a.h, orphan = o.type === 'net' && !o.a;
       ctx.beginPath();
-      if (o.type === 'net') { const s = r * 1.7; ctx.roundRect ? ctx.roundRect(o.x - s / 2, o.y - s / 2, s, s, 3) : ctx.rect(o.x - s / 2, o.y - s / 2, s, s); }
+      if (o.type === 'net') { const s = r * 1.7; ctx.roundRect ? ctx.roundRect(o.x - s / 2, o.y - s / 2, s, s, 1) : ctx.rect(o.x - s / 2, o.y - s / 2, s, s); }
       else ctx.arc(o.x, o.y, r, 0, Math.PI * 2);
       ctx.lineWidth = 2;
       if (low) { ctx.fillStyle = col.surface; ctx.fill(); ctx.strokeStyle = c; ctx.stroke(); }
@@ -670,14 +752,27 @@ const G = (() => {
     }
     ctx.globalAlpha = 1; ctx.textBaseline = 'middle';
     const few = nodes.filter(o => o.type === 'src').length <= 24, fewNet = nodes.filter(o => o.type === 'net').length <= 16;
-    for (const o of nodes) {
-      const show = o === focus || (focus ? near.has(o) && o.type !== 'src' : ((o.type === 'net' && (fewNet || o.deg >= 4)) || (o.type === 'port' && labelPorts.has(o.port)) || (o.type === 'src' && few)));
-      if (!show) continue;
-      const big = o === focus;
-      ctx.font = (o.type === 'port' ? '' : '') + (big ? '600 12.5px ' : '11.5px ') + (o.type === 'port' ? 'system-ui, sans-serif' : 'ui-monospace, Consolas, monospace');
-      const t = o.type === 'port' ? o.label : short(o.label, 26), tw = ctx.measureText(t).width;
-      let lx = o.x + 10; if (lx + tw > W - 4) lx = o.x - 10 - tw;
-      ctx.lineWidth = 3; ctx.strokeStyle = col.surface; ctx.strokeText(t, lx, o.y); ctx.fillStyle = o.type === 'port' ? col.ink2 : col.ink; ctx.fillText(t, lx, o.y);
+    // labels: focus first, then networks, sources, ports; a label that would cover another label or a source/network is skipped
+    const rank = o => o === focus ? 0 : o.type === 'net' ? 1 : o.type === 'src' ? 2 : 3;
+    const cand = nodes.filter(o => o === focus || (focus ? near.has(o) && o.type !== 'src' : ((o.type === 'net' && (fewNet || o.deg >= 4)) || (o.type === 'port' && labelPorts.has(o.port)) || (o.type === 'src' && few))))
+      .sort((a, b) => rank(a) - rank(b) || b.deg - a.deg);
+    const boxes = [], hit = (b, c) => b.x < c.x + c.w && c.x < b.x + b.w && b.y < c.y + c.h && c.y < b.y + b.h;
+    const marks = nodes.filter(o => o.type !== 'port').map(o => ({o, x: o.x - 6, y: o.y - 6, w: 12, h: 12}));
+    for (const o of cand) {
+      const big = o === focus, isPort = o.type === 'port';
+      ctx.font = (big ? '600 12.5px ' : '12px ') + (isPort ? 'system-ui, sans-serif' : 'ui-monospace, Consolas, monospace');
+      const t = isPort ? o.label : short(o.label, 26), tw = ctx.measureText(t).width, off = isPort ? 7 : 11;
+      const opts = [o.x + off, o.x - off - tw].filter(x => x >= 2 && x + tw <= W - 2);
+      let box = null;
+      for (const lx of opts.length ? opts : [Math.max(2, Math.min(W - 2 - tw, o.x + off))]) {
+        const b = {x: lx - 2, y: o.y - 8, w: tw + 4, h: 16};
+        if (big || (!boxes.some(c => hit(b, c)) && !marks.some(m => m.o !== o && hit(b, m)))) { box = b; break; }
+      }
+      if (!box) continue;
+      boxes.push(box);
+      if (!isPort) { ctx.globalAlpha = .9; ctx.fillStyle = col.surface; ctx.fillRect(box.x, box.y, box.w, box.h); ctx.globalAlpha = 1; }
+      else { ctx.lineWidth = 3; ctx.strokeStyle = col.surface; ctx.strokeText(t, box.x + 2, o.y); }
+      ctx.fillStyle = isPort ? col.ink2 : col.ink; ctx.fillText(t, box.x + 2, o.y);
     }
   }
   function nodeTip(o) {
@@ -739,9 +834,17 @@ function renderStorage() {
 }
 
 // ---------- boot
-renderTiles(); renderStorage(); setupLive();
-$('foot').innerHTML = `${document.querySelector('.top svg.logo').outerHTML.replace('class="logo"', '')}SilkLog · een fijne draad door je firewall-log${gen && !SIM(gen) ? ' · gegenereerd ' + esc(new Date(gen * 1000).toLocaleString('nl-NL')) : ''}`;
-if (!A.length) { $('content').hidden = true; $('empty').hidden = false; }
+renderHeader(); renderTiles(); renderStorage(); setupLive();
+$('alarmcnt').textContent = nf(total);
+$('foot').textContent = `SilkLog${S.versie ? ' ' + S.versie : ''}${gen && !SIM(gen) ? ' · gegenereerd ' + new Date(gen * 1000).toLocaleString('nl-NL') : ''}`;
+if (!A.length) {
+  $('content').hidden = true; $('empty').hidden = false;
+  document.querySelectorAll('.needs-data').forEach(el => { el.hidden = true; });
+  const since = num(S.sinds) && !SIM(S.sinds) ? new Date(S.sinds * 1000).toLocaleString('nl-NL') : '';
+  $('emptymeta').innerHTML = [S.bron ? ['Log', `<span class="mono">${esc(S.bron)}</span>`] : null, since ? ['Actief sinds', esc(since)] : null,
+    ['Verwerkt', nf(num(S.events)) + ' pogingen'], ['Bronnen in geheugen', nf(num(S.src)) + ' actief, ' + nf(num(S.cold)) + ' in de koude laag']]
+    .filter(Boolean).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+}
 else {
   setupFilters(); setupTimeline(); setupTable();
   view = filtered(); $('count').textContent = '';
@@ -758,9 +861,11 @@ if (isLive && location.protocol.startsWith('http')) {
   const mine = sig(ALERTS);
   setInterval(async () => {
     try {
-      const d = await (await fetch('/api/data', {cache: 'no-store'})).json();
+      const r = await fetch('/api/data', {cache: 'no-store'}); if (!r.ok) throw new Error(r.status);
+      const d = await r.json();
+      if (connLost) { connLost = false; reloadAt = 0; } // back online: refresh at once
       if (sig(d.alerts || []) !== mine) reloadAt = 0;
-    } catch (e) { $('pilltxt').innerHTML = '<b>Verbinding kwijt</b> · opnieuw proberen…'; }
+    } catch (e) { connLost = true; renderStatus(); }
   }, 10000);
 }
 </script>

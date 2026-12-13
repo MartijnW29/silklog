@@ -1,0 +1,14 @@
+rust/target/
+uitvoer-*/
+demo-vault/
+*.fwr
+*.fwr.kapot
+*.zip
+dist/**/silklog.exe
+__pycache__/
+lab/
+research/
+sim_*.txt
+results*.json
+fwmem/
+tests/

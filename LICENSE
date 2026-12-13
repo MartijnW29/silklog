@@ -1,0 +1,148 @@
+SilkLog
+Copyright (c) 2026 Martijn Wening
+Alle rechten voorbehouden. All rights reserved.
+
+De Nederlandse tekst staat hieronder; de Engelse tekst volgt daarna.
+The Dutch text comes first; the English text follows below.
+
+
+==============================================================================
+NEDERLANDS
+==============================================================================
+
+1. Eigendom
+
+   SilkLog, met inbegrip van de broncode, de objectcode, de uitvoerbare
+   bestanden, de documentatie, de naam, het logo, het ontwerp en alle
+   bijbehorende bestanden (samen: "de Software"), is eigendom van
+   Martijn Wening (hierna: "de Rechthebbende"). Alle rechten van
+   intellectuele eigendom op de Software berusten bij de Rechthebbende en
+   worden uitdrukkelijk voorbehouden.
+
+2. Geen licentie
+
+   Dit bestand verleent geen enkel recht op de Software. Het beschikbaar
+   stellen, tonen of ter inzage geven van de Software houdt geen licentie
+   in, niet uitdrukkelijk en niet stilzwijgend.
+
+3. Verboden handelingen
+
+   Zonder voorafgaande schriftelijke toestemming van de Rechthebbende is
+   het niet toegestaan de Software, geheel of gedeeltelijk:
+
+   a. te gebruiken, te installeren of uit te voeren;
+   b. te kopiëren of op een andere manier te verveelvoudigen;
+   c. te wijzigen, te vertalen of aan te passen;
+   d. te verspreiden, openbaar te maken, te verkopen, te verhuren, uit te
+      lenen of op een andere manier aan derden beschikbaar te stellen;
+   e. in sublicentie te geven of rechten erop over te dragen;
+   f. te decompileren, te disassembleren of op een andere manier aan
+      reverse engineering te onderwerpen, behalve voor zover de wet dat
+      dwingend toestaat;
+   g. te gebruiken voor het maken van afgeleide werken;
+   h. commercieel te gebruiken, waaronder het aanbieden van de Software,
+      of van diensten die op de Software zijn gebaseerd, aan derden.
+
+4. Toestemming
+
+   Toestemming wordt alleen schriftelijk gegeven door de Rechthebbende en
+   geldt alleen voor wat daarin uitdrukkelijk is vermeld. Een verzoek om
+   toestemming kan via GitHub worden gericht aan MartijnW29:
+   https://github.com/MartijnW29
+
+5. Geen garantie
+
+   Voor zover de wet dat toestaat, wordt de Software geleverd zoals hij is
+   ("as is"), zonder enige garantie, uitdrukkelijk of stilzwijgend,
+   waaronder garanties van verkoopbaarheid, geschiktheid voor een bepaald
+   doel en het niet maken van inbreuk op rechten van derden. De
+   Rechthebbende garandeert niet dat de Software foutloos of zonder
+   onderbreking werkt, dat elke poortscan of aanval wordt herkend, of dat
+   meldingen juist en volledig zijn.
+
+6. Beperking van aansprakelijkheid
+
+   Voor zover de wet dat toestaat, is de Rechthebbende niet aansprakelijk
+   voor schade die voortvloeit uit of verband houdt met de Software of het
+   gebruik ervan, waaronder directe, indirecte, incidentele en bijzondere
+   schade en gevolgschade, verlies of beschadiging van gegevens,
+   winstderving, bedrijfsonderbreking en schade door een aanval die niet
+   of te laat is herkend. Dit geldt ongeacht de grondslag van de
+   vordering, ook als de Rechthebbende op de mogelijkheid van zulke schade
+   is gewezen.
+
+7. Overige bepalingen
+
+   Als een bepaling van deze licentie ongeldig of niet afdwingbaar blijkt,
+   blijven de overige bepalingen volledig van kracht. Bij verschil tussen
+   de Nederlandse en de Engelse tekst gaat de Nederlandse tekst voor.
+
+
+==============================================================================
+ENGLISH
+==============================================================================
+
+1. Ownership
+
+   SilkLog, including its source code, object code, executable files,
+   documentation, name, logo, design and all accompanying files
+   (together: "the Software"), is the property of Martijn Wening
+   (hereinafter: "the Rights Holder"). All intellectual property rights in
+   the Software are held by the Rights Holder and are expressly reserved.
+
+2. No licence
+
+   This file grants no rights whatsoever in the Software. Making the
+   Software available, showing it or allowing it to be inspected does not
+   constitute a licence, whether express or implied.
+
+3. Restrictions
+
+   Without the prior written permission of the Rights Holder, you may not,
+   in whole or in part:
+
+   a. use, install or run the Software;
+   b. copy or otherwise reproduce the Software;
+   c. modify, translate or adapt the Software;
+   d. distribute, publish, sell, rent, lend or otherwise make the Software
+      available to third parties;
+   e. sublicense the Software or transfer any rights in it;
+   f. decompile, disassemble or otherwise reverse engineer the Software,
+      except to the extent that applicable law expressly permits this
+      despite this restriction;
+   g. use the Software to create derivative works;
+   h. use the Software commercially, including offering the Software, or
+      services based on the Software, to third parties.
+
+4. Permission
+
+   Permission may only be granted in writing by the Rights Holder and
+   covers only what it expressly states. Requests for permission can be
+   sent to MartijnW29 via GitHub: https://github.com/MartijnW29
+
+5. No warranty
+
+   To the extent permitted by law, the Software is provided "as is",
+   without warranty of any kind, express or implied, including warranties
+   of merchantability, fitness for a particular purpose and
+   non-infringement. The Rights Holder does not warrant that the Software
+   will operate without errors or interruptions, that every port scan or
+   attack will be detected, or that alerts will be accurate and complete.
+
+6. Limitation of liability
+
+   To the extent permitted by law, the Rights Holder shall not be liable
+   for any damage arising out of or in connection with the Software or its
+   use, including direct, indirect, incidental, special and consequential
+   damage, loss of or damage to data, loss of profits, business
+   interruption and damage caused by an attack that was not detected or
+   was detected too late. This applies regardless of the legal basis of
+   the claim, even if the Rights Holder has been advised of the
+   possibility of such damage.
+
+7. Miscellaneous
+
+   If any provision of this licence is found to be invalid or
+   unenforceable, the remaining provisions shall remain in full force and
+   effect. In the event of any discrepancy between the Dutch and the
+   English text, the Dutch text prevails.

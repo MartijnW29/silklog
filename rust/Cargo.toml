@@ -1,0 +1,15 @@
+[package]
+name = "silklog"
+version = "1.0.0"
+edition = "2021"
+description = "SilkLog: vangt trage poortscans in firewall-logs en onthoudt ze 100 dagen"
+authors = ["Martijn Wening"]
+publish = false
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"

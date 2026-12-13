@@ -1,0 +1,51 @@
+{
+  "collapse-filter": false,
+  "search": "",
+  "showTags": false,
+  "showAttachments": false,
+  "hideUnresolved": true,
+  "showOrphans": true,
+  "collapse-color-groups": false,
+  "colorGroups": [
+    {
+      "query": "[ernst:hoog]",
+      "color": {
+        "a": 1,
+        "rgb": 14433341
+      }
+    },
+    {
+      "query": "path:bronnen",
+      "color": {
+        "a": 1,
+        "rgb": 2457056
+      }
+    },
+    {
+      "query": "path:netwerken",
+      "color": {
+        "a": 1,
+        "rgb": 16020016
+      }
+    },
+    {
+      "query": "path:poorten",
+      "color": {
+        "a": 1,
+        "rgb": 47252
+      }
+    }
+  ],
+  "collapse-display": false,
+  "showArrow": false,
+  "textFadeMultiplier": 0,
+  "nodeSizeMultiplier": 1.1,
+  "lineSizeMultiplier": 1,
+  "collapse-forces": false,
+  "centerStrength": 0.45,
+  "repelStrength": 12,
+  "linkStrength": 0.9,
+  "linkDistance": 120,
+  "scale": 1,
+  "close": true
+}

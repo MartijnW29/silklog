@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>SilkLog – trage poortscans</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='#1b64be'/%3E%3Cpath d='M45 15C33 9 17 14 20 24S43 34 44 43 30 55 18 49' fill='none' stroke='#fff' stroke-width='4.5' stroke-linecap='round'/%3E%3Cpath d='M10 33H54' stroke='#fff' stroke-opacity='.35' stroke-width='1.5' stroke-linecap='round'/%3E%3Ccircle cx='32.5' cy='33' r='4.6' fill='#f5b83d' stroke='#1b64be' stroke-width='1.6'/%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme: light;
+  --page: #f4f6f9; --surface: #ffffff; --raise: #f8f9fb; --ink: #161b26; --ink2: #586173; --ink3: #7a8394;
+  --grid: #e7e9ee; --axis: #c3c8d1; --ring: rgba(11,18,32,.09); --shadow: 0 1px 2px rgba(16,24,40,.05), 0 1px 3px rgba(16,24,40,.04);
+  --brand: #1b64be; --brand-ink: #1757ac; --brand-wash: rgba(37,125,224,.08); --brand-wash2: rgba(37,125,224,.16);
+  --s1: #257de0; --s2: #f47230; --s3: #00b894;
+  --crit: #dc3c3d; --crit-ink: #b42324; --good: #0aac23; --good-ink: #006c10; --warn: #fbb315; --warn-ink: #8a5a00;
+  --mono: ui-monospace, "Cascadia Mono", "Cascadia Code", Consolas, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0b0d12; --surface: #161a22; --raise: #1c212b; --ink: #eef1f6; --ink2: #a0a9b8; --ink3: #7d8697;
+    --grid: #262c37; --axis: #3d4553; --ring: rgba(255,255,255,.08); --shadow: 0 1px 2px rgba(0,0,0,.4);
+    --brand: #338ced; --brand-ink: #6aabf1; --brand-wash: rgba(51,140,237,.12); --brand-wash2: rgba(51,140,237,.24);
+    --s1: #338ced; --s2: #e76624; --s3: #00a888;
+    --crit: #dc3c3d; --crit-ink: #f07a7a; --good: #0aac23; --good-ink: #53c556; --warn: #fbb315; --warn-ink: #fbb315;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 1200px; margin: 0 auto; padding: 24px 20px 56px; }
+a { color: var(--brand-ink); }
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 4px; }
+.sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.mono { font-family: var(--mono); font-size: .92em; }
+
+/* header */
+.top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 20px; }
+.top svg.logo { width: 44px; height: 44px; flex: none; border-radius: 11px; box-shadow: var(--shadow); }
+.top .ttl { flex: 1 1 260px; min-width: 0; }
+h1 { font-size: 22px; line-height: 1.2; margin: 0; letter-spacing: -.01em; }
+.tag { color: var(--ink2); margin: 2px 0 0; font-size: 14px; }
+.status { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: var(--surface);
+  box-shadow: 0 0 0 1px var(--ring), var(--shadow); font-size: 13px; color: var(--ink2); white-space: nowrap; }
+.pill b { color: var(--ink); font-weight: 600; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ink3); position: relative; flex: none; }
+.pill.live .dot { background: var(--good); }
+.pill.live .dot::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid var(--good); opacity: 0; animation: ping 2.4s ease-out infinite; }
+.pill.stale .dot { background: var(--warn); }
+@keyframes ping { 0% { transform: scale(.5); opacity: .7; } 80%, 100% { transform: scale(1.4); opacity: 0; } }
+.btn { font: inherit; font-size: 13px; color: var(--ink2); background: transparent; border: 0; border-radius: 8px; padding: 6px 10px; cursor: pointer; min-height: 32px; }
+.btn:hover { background: var(--brand-wash); color: var(--ink); }
+
+/* tiles */
+.tiles { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+.tile { grid-column: span 3; background: var(--surface); border-radius: 12px; padding: 14px 16px 15px; box-shadow: 0 0 0 1px var(--ring), var(--shadow); min-width: 0; }
+.tile.wide { grid-column: span 6; }
+.tile .l { color: var(--ink2); font-size: 13px; display: flex; align-items: center; gap: 6px; }
+.tile .v { font-size: 28px; line-height: 1.15; font-weight: 650; letter-spacing: -.015em; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile .v small { font-size: 15px; font-weight: 500; color: var(--ink2); letter-spacing: 0; }
+.tile .d { color: var(--ink2); font-size: 13px; margin-top: 3px; }
+.meters { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 9px 12px; margin-top: 8px; font-size: 13px; }
+.meter, .meter .mh { display: contents; }
+.meters { grid-auto-flow: dense; } .meter .ml { grid-column: 1; } .meter .tr { grid-column: 2; } .meter .mv { grid-column: 3; }
+.meter .ml { color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.meter .tr { height: 8px; border-radius: 4px; background: var(--grid); overflow: hidden; }
+.meter .fi { height: 100%; border-radius: 4px; background: var(--s1); min-width: 2px; }
+.meter .mv { font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; text-align: right; min-width: 92px; }
+.sev { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.sev svg { width: 14px; height: 14px; flex: none; }
+.sev.hoog { color: var(--crit-ink); font-weight: 600; }
+.sev.laag { color: var(--ink2); }
+
+/* empty state */
+.empty { background: var(--surface); border-radius: 16px; box-shadow: 0 0 0 1px var(--ring), var(--shadow); padding: 40px 28px; display: grid; grid-template-columns: auto minmax(0, 62ch); justify-content: center; gap: 32px; align-items: center; margin-bottom: 16px; }
+.empty .art { width: 132px; height: 132px; border-radius: 50%; background: var(--brand-wash); display: grid; place-items: center; }
+.empty .art svg { width: 76px; height: 76px; border-radius: 18px; }
+.empty h2 { font-size: 20px; margin: 0 0 6px; }
+.empty p { margin: 0 0 10px; color: var(--ink2); max-width: 62ch; }
+.steps { display: flex; gap: 8px 22px; flex-wrap: wrap; margin-top: 14px; padding: 0; list-style: none; font-size: 13.5px; color: var(--ink2); }
+.steps li { display: flex; align-items: center; gap: 8px; }
+.steps i { width: 22px; height: 22px; border-radius: 50%; background: var(--brand-wash2); color: var(--brand-ink); font-style: normal; font-weight: 700; font-size: 12px; display: grid; place-items: center; }
+
+/* filters */
+.filters { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin: 4px 0 14px; position: sticky; top: 0; z-index: 5; padding: 10px 0; background: var(--page); }
+.seg { display: inline-flex; background: var(--surface); border-radius: 10px; padding: 3px; box-shadow: 0 0 0 1px var(--ring); }
+.seg button { font: inherit; font-size: 13.5px; border: 0; background: transparent; color: var(--ink2); padding: 6px 12px; border-radius: 7px; cursor: pointer; min-height: 32px; white-space: nowrap; }
+.seg button:hover { color: var(--ink); }
+.seg button[aria-pressed="true"] { background: var(--brand-wash2); color: var(--ink); font-weight: 600; }
+.search { position: relative; flex: 1 1 200px; max-width: 320px; }
+.search input { width: 100%; font: inherit; font-size: 14px; color: var(--ink); background: var(--surface); border: 0; border-radius: 10px; box-shadow: 0 0 0 1px var(--ring); padding: 8px 12px 8px 34px; min-height: 38px; }
+.search input::placeholder { color: var(--ink3); }
+.search svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--ink3); }
+.count { color: var(--ink2); font-size: 13px; margin-left: auto; }
+
+/* cards */
+.card { background: var(--surface); border-radius: 14px; padding: 18px 20px 20px; box-shadow: 0 0 0 1px var(--ring), var(--shadow); margin-bottom: 16px; min-width: 0; }
+.card h2 { font-size: 16.5px; margin: 0 0 3px; letter-spacing: -.005em; }
+.card .sub { color: var(--ink2); margin: 0 0 12px; font-size: 14px; max-width: 80ch; }
+.grid2 { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 16px; }
+.grid2 > .card { margin-bottom: 0; }
+.row2 { margin-bottom: 16px; }
+.hero { font-size: 15px; margin: 2px 0 12px; color: var(--ink2); }
+.hero b { font-size: 30px; line-height: 1; color: var(--ink); font-weight: 650; margin-right: 4px; letter-spacing: -.02em; }
+.legend { display: flex; gap: 6px 16px; color: var(--ink2); font-size: 13px; margin: 0 0 10px; flex-wrap: wrap; align-items: center; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend svg { width: 14px; height: 14px; flex: none; }
+.chart { display: block; width: 100%; overflow: visible; }
+svg text { font: 12px system-ui, -apple-system, "Segoe UI", sans-serif; fill: var(--ink2); }
+svg text.k { font-family: var(--mono); font-size: 11.5px; fill: var(--ink); }
+svg .bin { cursor: default; }
+svg .bin:focus { outline: none; }
+svg .bin:focus-visible .hit { stroke: var(--brand); stroke-width: 2; }
+.tlwrap { max-height: 470px; overflow: auto; scrollbar-gutter: stable; border-radius: 8px; overscroll-behavior: contain; }
+.tlaxis { position: sticky; top: 0; z-index: 1; background: var(--surface); }
+#tl:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+.gwrap { position: relative; }
+#graph { width: 100%; height: 480px; display: block; touch-action: none; cursor: grab; border-radius: 8px; background: radial-gradient(ellipse at center, var(--raise), var(--surface) 70%); }
+#graph.drag { cursor: grabbing; }
+.legrow { display: flex; align-items: center; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; margin: 0 0 10px; }
+.legrow .legend { margin: 0; }
+.legrow .btn { box-shadow: 0 0 0 1px var(--ring); }
+.note { color: var(--ink2); font-size: 13px; margin: 10px 0 0; }
+
+/* tables */
+.tscroll { overflow: auto; max-height: 560px; border-radius: 8px; }
+table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--grid); vertical-align: middle; }
+td { font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.ports { white-space: normal; min-width: 180px; }
+thead th { position: sticky; top: 0; background: var(--surface); color: var(--ink2); font-weight: 600; font-size: 12.5px; z-index: 1; box-shadow: inset 0 -1px 0 var(--axis); border-bottom: 0; white-space: nowrap; }
+th.n, td.n { text-align: right; }
+th button { font: inherit; color: inherit; background: none; border: 0; padding: 4px 2px; cursor: pointer; display: inline-flex; gap: 4px; align-items: center; }
+th button:hover { color: var(--ink); }
+th button .ar { opacity: .35; font-size: 10px; }
+th[aria-sort] button .ar { opacity: 1; color: var(--brand-ink); }
+tbody tr { cursor: pointer; }
+tbody tr:hover td { background: var(--brand-wash); }
+tbody tr.sel td { background: var(--brand-wash2); }
+td .key { font: inherit; font-family: var(--mono); font-size: 13px; color: var(--ink); background: none; border: 0; padding: 0; cursor: pointer; text-align: left; word-break: break-all; }
+td .ports { color: var(--ink2); font-family: var(--mono); font-size: 12.5px; }
+.kind { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.kind svg { width: 11px; height: 11px; }
+.store td, .store th { white-space: nowrap; }
+.store td.vis { width: 34%; min-width: 180px; padding-top: 4px; padding-bottom: 4px; }
+.store tr:hover td { background: transparent; }
+.store tbody tr { cursor: default; }
+.foot { color: var(--ink3); font-size: 12.5px; text-align: center; margin-top: 26px; }
+.foot svg { width: 16px; height: 16px; vertical-align: -3px; border-radius: 4px; margin-right: 4px; }
+
+#tip { position: fixed; pointer-events: none; background: var(--surface); color: var(--ink); box-shadow: 0 8px 24px rgba(0,0,0,.18), 0 0 0 1px var(--ring);
+  border-radius: 10px; padding: 10px 12px; font-size: 13px; display: none; max-width: 340px; z-index: 50; }
+#tip .h { display: flex; gap: 8px; align-items: baseline; margin-bottom: 6px; }
+#tip .h b { font-family: var(--mono); font-size: 13px; word-break: break-all; }
+#tip dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0; }
+#tip dt { color: var(--ink2); }
+#tip dd { margin: 0; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 980px) {
+  .tile { grid-column: span 6; } .tile.wide { grid-column: span 12; }
+  .grid2 { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  main { padding: 16px 12px 40px; }
+  .tile { grid-column: span 6; padding: 12px 13px; } .tile .v { font-size: 21px; }
+  .tiles { gap: 10px; }
+  .meters { display: block; } .meter { display: block; margin-bottom: 10px; } .meter .mh { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 5px; } .meter .mv { min-width: 0; }
+  .empty { grid-template-columns: minmax(0, 1fr); justify-content: stretch; padding: 28px 20px; justify-items: start; } .empty .art { width: 96px; height: 96px; } .empty .art svg { width: 56px; height: 56px; }
+  .card { padding: 16px 14px; }
+  #graph { height: 380px; }
+  .count { margin-left: 0; width: 100%; }
+  .search { max-width: none; }
+  .top .status { width: 100%; }
+}
+@media (max-width: 380px) { .tile { grid-column: span 12; } }
+@media (prefers-reduced-motion: reduce) { .pill.live .dot::after { animation: none; } }
+@media (forced-colors: active) { .meter .fi { background: Highlight; } .dot { forced-color-adjust: none; } }
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="15" fill="#1b64be"/><path d="M45 15C33 9 17 14 20 24S43 34 44 43 30 55 18 49" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><path d="M10 33H54" stroke="#fff" stroke-opacity=".35" stroke-width="1.5" stroke-linecap="round"/><circle cx="32.5" cy="33" r="4.6" fill="#f5b83d" stroke="#1b64be" stroke-width="1.6"/></svg>
+    <div class="ttl">
+      <h1>SilkLog</h1>
+      <p class="tag">Een fijne draad door je firewall-log: elke trage poging blijft 100 dagen hangen.</p>
+    </div>
+    <div class="status">
+      <div class="pill" id="pill" role="status" aria-live="polite"><span class="dot" aria-hidden="true"></span><span id="pilltxt"></span></div>
+      <button class="btn" id="pause" type="button" hidden></button>
+    </div>
+  </header>
+
+  <section class="tiles" id="tiles" aria-label="Kerncijfers"></section>
+
+  <section class="empty" id="empty" hidden aria-labelledby="emptyh">
+    <div class="art" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="15" fill="#1b64be"/><g transform="translate(-1 -1)"><g fill="#fff"><rect x="24" y="19" width="31" height="23" rx="11.5"/><rect x="27" y="34" width="8" height="16" rx="3"/><rect x="44" y="34" width="8" height="16" rx="3"/><circle cx="22" cy="27" r="11.5"/></g><path d="M15 29Q9.5 41 16.5 48.5" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M54 24.5q3.5 3 3 9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M26 18.6C35 16.5 39.5 25 34.5 32.3 32.5 35.3 28.8 35.8 26.3 33.8" fill="none" stroke="#1b64be" stroke-width="2.6" stroke-linecap="round"/><circle cx="18" cy="24.5" r="2" fill="#1b64be"/></g></svg></div>
+    <div>
+      <h2 id="emptyh">SilkLog houdt de wacht</h2>
+      <p>Er zijn nog geen alarmen, en dat is normaal in het begin. SilkLog leest het firewall-log mee en onthoudt elke bron en elk netwerk <b>100 dagen</b>, met een vast geheugen dat niet groeit.</p>
+      <p>Een scanner die maar af en toe één poort probeert, valt bij andere detectors na een paar minuten uit beeld. Hier telt elke poging mee, tot het patroon duidelijk is. Dan verschijnt het alarm vanzelf op deze pagina.</p>
+      <ol class="steps"><li><i>1</i>Log meelezen</li><li><i>2</i>100 dagen onthouden</li><li><i>3</i>Alarm bij een patroon</li></ol>
+    </div>
+  </section>
+
+  <div id="content">
+    <div class="filters" role="toolbar" aria-label="Filters voor alle grafieken en de tabel">
+      <div class="seg" role="group" aria-label="Soort" id="fT">
+        <button type="button" data-v="">Alles</button><button type="button" data-v="0">Bronnen</button><button type="button" data-v="1">Netwerken</button>
+      </div>
+      <div class="seg" role="group" aria-label="Ernst" id="fE">
+        <button type="button" data-v="">Elke ernst</button><button type="button" data-v="1">Hoog</button><button type="button" data-v="0">Laag</button>
+      </div>
+      <label class="search"><span class="sr">Zoek op IP-adres, netwerk of poort</span>
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="4.8"/><path d="m10.6 10.6 3.4 3.4" stroke-linecap="round"/></svg>
+        <input id="q" type="search" placeholder="Zoek IP, netwerk of poort" autocomplete="off" spellcheck="false">
+      </label>
+      <span class="count" id="count" aria-live="polite"></span>
+    </div>
+
+    <div class="grid2 row2">
+      <section class="card" aria-labelledby="h-dur">
+        <h2 id="h-dur">Hoe lang voor het alarm</h2>
+        <p class="sub">Tijd tussen de eerste poging en het alarm. Wat rechts van de streep valt, waren andere detectors al vergeten.</p>
+        <p class="hero" id="durhero"></p>
+        <div class="legend" aria-hidden="true"><span><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="var(--s1)"/></svg>bron</span><span><svg viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="2" width="10" height="10" rx="2.5" fill="var(--s2)"/></svg>netwerk</span></div>
+        <svg id="dur" class="chart" role="group" aria-label="Aantal alarmen per wachttijd"></svg>
+      </section>
+      <section class="card" aria-labelledby="h-g">
+        <h2 id="h-g">Wie scant welke poorten</h2>
+        <p class="sub">Dezelfde koppelingen als de Graph view in Obsidian. Sleep om te schuiven, klik om te selecteren, klik een poort om erop te zoeken.</p>
+        <div class="legrow"><div class="legend" aria-hidden="true"><span><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="var(--s1)"/></svg>bron</span><span><svg viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="2" width="10" height="10" rx="2.5" fill="var(--s2)"/></svg>netwerk</span><span><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="3.6" fill="var(--s3)"/></svg>poort</span><span><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="4.2" fill="none" stroke="var(--ink2)" stroke-width="2"/></svg>open = ernst laag</span></div>
+          <button class="btn" type="button" id="relayout">Opnieuw schikken</button></div>
+        <div class="gwrap">
+          <canvas id="graph" tabindex="0" role="img" aria-label="Netwerkgrafiek van bronnen, netwerken en poorten. Gebruik pijltjes links en rechts om langs de bronnen te gaan, Enter om te selecteren. Alle gegevens staan ook in de tabel Alle alarmen."></canvas>
+        </div>
+        <p class="note" id="gnote"></p>
+      </section>
+    </div>
+
+    <section class="card" aria-labelledby="h-tl">
+      <h2 id="h-tl">Van eerste poging tot alarm</h2>
+      <p class="sub">Elke regel is één alarm, gesorteerd op de eerste poging. De lijn loopt van de eerste poging tot het alarm. Ter vergelijking: Zeek vergeet na 5 minuten, psd na 3 seconden.</p>
+      <div class="legend" aria-hidden="true"><span><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="var(--s1)"/></svg>bron</span><span><svg viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="2" width="10" height="10" rx="2.5" fill="var(--s2)"/></svg>netwerk</span><span><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="var(--ink2)"/></svg>alarm, ernst hoog</span><span><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="4.2" fill="none" stroke="var(--ink2)" stroke-width="2"/></svg>alarm, ernst laag</span></div>
+      <div class="tlwrap" id="tlwrap">
+        <svg class="tlaxis chart" id="tlaxis" aria-hidden="true"></svg>
+        <svg id="tl" class="chart" tabindex="0" role="img" aria-label="Tijdlijn van de alarmen. Pijltjes omhoog en omlaag om door de regels te gaan, Enter om te selecteren."></svg>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="h-list">
+      <h2 id="h-list">Alle alarmen</h2>
+      <p class="sub" id="listsub"></p>
+      <div class="tscroll" id="listwrap"><table id="list"></table></div>
+    </section>
+  </div>
+
+  <section class="card" aria-labelledby="h-store">
+    <h2 id="h-store">Opslag bij meer pogingen</h2>
+    <p class="sub">Het geheugen van SilkLog is vast: het groeit niet mee met het aantal pogingen. Ter vergelijking: alles bewaren als ruwe logregels.</p>
+    <div class="legend" aria-hidden="true"><span><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="var(--s1)"/></svg>SilkLog (werkgeheugen + state.fwr)</span><span><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="var(--s2)"/></svg>ruwe logs</span><span style="color:var(--ink3)">schaal: elke streep is ×1000</span></div>
+    <div class="tscroll" style="max-height:none"><table class="store" id="store"></table></div>
+    <p class="note" id="storenote"></p>
+  </section>
+
+  <p class="foot" id="foot"></p>
+</main>
+<div id="tip" role="tooltip"></div>
+<script>
+"use strict";
+const ALERTS = /*ALERTS*/[];
+const S = /*STATS*/{};
+
+// ---------- helpers
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const nf = (n, d = 0) => Number(n).toLocaleString('nl-NL', {maximumFractionDigits: d});
+const num = (v, d = 0) => (typeof v === 'number' && isFinite(v)) ? v : d;
+const bytes = b => { b = num(b); const u = [['EB', 1e18], ['PB', 1e15], ['TB', 1e12], ['GB', 1e9], ['MB', 1e6], ['KB', 1e3]];
+  for (const [n, v] of u) if (b >= v) return nf(b / v, b / v < 10 ? 1 : 0) + ' ' + n; return nf(b) + ' B'; };
+const dur = s => s < 1 ? '< 1 s' : s < 60 ? Math.round(s) + ' s' : s < 3600 ? Math.round(s / 60) + ' min' : s < 86400 ? nf(s / 3600, s < 36000 ? 1 : 0) + ' uur'
+  : s < 3.156e7 * 2 ? nf(s / 86400, s < 864000 ? 1 : 0) + (Math.round(s / 86400 * 10) === 10 ? ' dag' : ' dagen') : nf(Math.round(s / 3.156e7)) + ' jaar';
+const SIM = t => t < 946684800;
+const DAY = 86400;
+const MON = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+const p2 = n => String(n).padStart(2, '0');
+const hm = t => { const d = new Date(t * 1000); return p2(d.getUTCHours()) + ':' + p2(d.getUTCMinutes()); };
+const dm = t => { const d = new Date(t * 1000); return d.getUTCDate() + ' ' + MON[d.getUTCMonth()]; };
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const narrow = () => innerWidth < 560;
+const ICON = {
+  hoog: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.6 15 14H1z" fill="var(--crit)"/><path d="M8 6v3.6" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><circle cx="8" cy="11.7" r="1" fill="#fff"/></svg>',
+  laag: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.6" fill="none" stroke="var(--ink3)" stroke-width="1.8"/></svg>',
+};
+const sev = h => `<span class="sev ${h ? 'hoog' : 'laag'}">${h ? ICON.hoog : ICON.laag}${h ? 'hoog' : 'laag'}</span>`;
+const kindSw = t => `<svg viewBox="0 0 12 12" aria-hidden="true">${t ? '<rect x="1" y="1" width="10" height="10" rx="2.5" fill="var(--s2)"/>' : '<circle cx="6" cy="6" r="5" fill="var(--s1)"/>'}</svg>`;
+const kind = t => `<span class="kind">${kindSw(t)}${t ? 'netwerk' : 'bron'}</span>`;
+const short = (s, max) => s.length <= max ? s : s.slice(0, Math.ceil((max - 1) * .55)) + '…' + s.slice(s.length - Math.floor((max - 1) * .45));
+
+// ---------- data
+const A = ALERTS.map((a, i) => ({...a, i, d: Math.max(0, num(a.a) - num(a.f)), s: Array.isArray(a.s) ? a.s : [], p: num(a.p)}));
+const total = num(S.total, A.length), hiN = num(S.hi, A.filter(a => a.h).length), loN = num(S.lo, A.length - A.filter(a => a.h).length);
+const rate = num(S.secs) > 0 && num(S.events) > 0 ? S.events / S.secs : 0;
+const isLive = S.live === true, gen = num(S.gen, 0);
+
+// ---------- state (hash) + scroll (sessionStorage)
+const st = {t: '', e: '', q: '', sel: '', sort: 'a', dir: -1};
+(function readHash() {
+  const h = new URLSearchParams(location.hash.slice(1));
+  for (const k of Object.keys(st)) if (h.has(k)) st[k] = k === 'dir' ? (+h.get(k) || -1) : h.get(k);
+})();
+function writeHash() {
+  const h = new URLSearchParams();
+  for (const [k, v] of Object.entries(st)) if (v !== '' && !(k === 'sort' && v === 'a') && !(k === 'dir' && v === -1)) h.set(k, v);
+  const s = h.toString(); history.replaceState(null, '', s ? '#' + s : location.pathname + location.search);
+}
+const SKEY = 'silklog-scroll:' + location.pathname;
+function saveScroll() {
+  try { sessionStorage.setItem(SKEY, JSON.stringify({y: scrollY, tl: $('tlwrap').scrollTop, li: $('listwrap').scrollTop, q: document.activeElement === $('q')})); } catch (e) {}
+}
+function restoreScroll() {
+  try { const v = JSON.parse(sessionStorage.getItem(SKEY) || 'null'); if (!v) return;
+    $('tlwrap').scrollTop = v.tl || 0; $('listwrap').scrollTop = v.li || 0; scrollTo(0, v.y || 0); if (v.q) $('q').focus({preventScroll: true});
+  } catch (e) {}
+}
+
+// ---------- tooltip
+const tip = $('tip');
+function tipAt(x, y, html) {
+  tip.innerHTML = html; tip.style.display = 'block';
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  let left = x + 14, top = y + 14;
+  if (left + w > innerWidth - 8) left = Math.max(8, x - w - 14);
+  if (top + h > innerHeight - 8) top = Math.max(8, y - h - 14);
+  tip.style.left = left + 'px'; tip.style.top = top + 'px';
+}
+const hideTip = () => { tip.style.display = 'none'; };
+function alertTip(a) {
+  return `<div class="h"><b>${esc(a.k)}</b></div><div style="display:flex;gap:10px;margin-bottom:6px">${kind(a.t)}${sev(a.h)}</div>
+  <dl><dt>Eerst gezien</dt><dd>${esc(a.wf)}</dd><dt>Alarm</dt><dd>${esc(a.wa)}</dd><dt>Gevolgd</dt><dd>${dur(a.d)}</dd>
+  <dt>Poorten</dt><dd>≈ ${nf(a.p)}</dd>${a.s.length ? `<dt>Voorbeeld</dt><dd class="mono">${a.s.slice(0, 8).join(', ')}</dd>` : ''}
+  ${a.n && !a.t ? `<dt>Netwerk</dt><dd class="mono">${esc(netLabel(a.n))}</dd>` : ''}</dl>`;
+}
+function netLabel(n) {
+  let s = String(n).replace(/^net-/, '');
+  const m = s.match(/^(.*)-(\d+)$/); if (!m) return s;
+  let p = m[1]; if (!p.includes('.')) p = p.replace(/-/g, ':');
+  return p + '/' + m[2];
+}
+
+// ---------- header / live
+function renderStatus() {
+  const pill = $('pill'), txt = $('pilltxt'), now = Date.now() / 1000;
+  const when = gen ? (SIM(gen) ? '' : new Date(gen * 1000).toLocaleString('nl-NL', {hour: '2-digit', minute: '2-digit', second: '2-digit', day: 'numeric', month: 'short'})) : '';
+  const ago = gen ? Math.max(0, now - gen) : 0;
+  const agoTxt = ago < 60 ? 'zojuist' : dur(ago) + ' geleden';
+  pill.classList.remove('live', 'stale');
+  if (isLive && gen && ago > 360) { pill.classList.add('stale'); txt.innerHTML = `<b>Live</b> · geen update sinds ${esc(when)} (${agoTxt})`; }
+  else if (isLive) { pill.classList.add('live'); txt.innerHTML = `<b>Live</b> · laatst bijgewerkt ${gen ? esc(when) + ' (' + agoTxt + ')' : 'onbekend'}`; }
+  else txt.innerHTML = `<b>Momentopname</b>${when ? ' · gemaakt ' + esc(when) : ''}`;
+}
+let paused = false, reloadAt = 0;
+try { paused = sessionStorage.getItem('silklog-pause') === '1'; } catch (e) {}
+function setupLive() {
+  renderStatus(); setInterval(renderStatus, 15000);
+  if (!isLive) return;
+  const b = $('pause'); b.hidden = false;
+  const label = () => { b.textContent = paused ? 'Verversen hervatten' : 'Verversen pauzeren'; b.setAttribute('aria-pressed', paused); };
+  label();
+  b.onclick = () => { paused = !paused; try { sessionStorage.setItem('silklog-pause', paused ? '1' : '0'); } catch (e) {} label(); };
+  reloadAt = Date.now() + 120000;
+  setInterval(() => {
+    if (paused || Date.now() < reloadAt) return;
+    if (document.activeElement === $('q') && Date.now() - lastType < 4000) return; // niet midden in het typen
+    if (dragging) return;
+    saveScroll(); location.reload();
+  }, 1000);
+}
+let lastType = 0, dragging = false;
+
+// ---------- tiles
+function meter(label, v, cap, desc) {
+  const f = cap ? Math.min(1, v / cap) : 0;
+  return `<div class="meter"><div class="mh"><span class="ml" title="${esc(desc)}">${label}</span>
+    <span class="mv">${nf(v)} <span style="color:var(--ink3)">/ ${nf(cap)}</span></span></div>
+    <div class="tr" role="meter" aria-label="${esc(label)}" aria-valuemin="0" aria-valuemax="${cap}" aria-valuenow="${v}"><div class="fi" style="width:${(f * 100).toFixed(2)}%"></div></div></div>`;
+}
+function renderTiles() {
+  const missed = A.filter(a => a.d > 300).length;
+  const t = [];
+  t.push(`<div class="tile"><div class="l">Alarmen</div><div class="v">${nf(total)}</div>
+    <div class="d" style="display:flex;gap:12px;flex-wrap:wrap">${sev(1).replace('hoog</span>', nf(hiN) + ' hoog</span>')}${sev(0).replace('laag</span>', nf(loN) + ' laag</span>')}</div></div>`);
+  t.push(`<div class="tile"><div class="l">Gemist door Zeek</div><div class="v">${A.length ? nf(missed) : '–'}${A.length ? ` <small>van ${nf(A.length)}</small>` : ''}</div>
+    <div class="d">${A.length ? 'alarmen kwamen pas na meer dan 5 minuten' : 'nog niets te vergelijken'}</div></div>`);
+  t.push(`<div class="tile"><div class="l">Pogingen verwerkt</div><div class="v">${nf(num(S.events))}</div>
+    <div class="d">${rate ? (rate >= 1e6 ? nf(rate / 1e6, 1) + ' miljoen' : nf(rate)) + ' per seconde, één kern' : num(S.events) ? 'te snel om te meten' : 'wacht op de eerste logregel'}</div></div>`);
+  t.push(`<div class="tile"><div class="l">Werkgeheugen</div><div class="v">${bytes(S.ram)}</div>
+    <div class="d">vast plafond · state.fwr ${bytes(S.snapshot)}</div></div>`);
+  t.push(`<div class="tile wide"><div class="l">Geheugen in gebruik</div><div class="meters">
+    ${meter('Bronnen, actief', num(S.src), num(S.srcCap, 100000), 'IP-adressen die nu worden gevolgd')}
+    ${meter('Netwerken', num(S.pre), num(S.preCap, 20000), '/24- en /64-netwerken die nu worden gevolgd')}
+    ${meter('Koude laag, 100 dagen', num(S.cold), num(S.coldCap, 1048576), 'Bronnen die 100 dagen worden onthouden')}</div>
+    <div class="d" style="margin-top:8px">Vol is geen probleem: de oudste en minst verdachte bronnen maken plaats.</div></div>`);
+  t.push(`<div class="tile"><div class="l">Obsidian-notities</div><div class="v">${nf(num(S.vaultFiles))}</div>
+    <div class="d">${bytes(S.vaultBytes)} · groeit per alarm</div></div>`);
+  t.push(`<div class="tile"><div class="l">Onthoudt</div><div class="v">100 <small>dagen</small></div>
+    <div class="d">Zeek 5 minuten · psd 3 seconden</div></div>`);
+  $('tiles').innerHTML = t.join('');
+}
+
+// ---------- filtering
+function filtered() {
+  const q = st.q.trim().toLowerCase();
+  return A.filter(a => (st.t === '' || String(a.t) === st.t) && (st.e === '' || (a.h ? '1' : '0') === st.e)
+    && (!q || a.k.toLowerCase().includes(q) || netLabel(a.n).toLowerCase().includes(q) || a.s.some(p => String(p) === q)));
+}
+function setupFilters() {
+  for (const [id, key] of [['fT', 't'], ['fE', 'e']]) {
+    const g = $(id);
+    const sync = () => g.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === st[key]));
+    g.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st[key] = b.dataset.v; sync(); update(); });
+    sync();
+  }
+  const q = $('q'); q.value = st.q;
+  let tmr; q.addEventListener('input', () => { lastType = Date.now(); clearTimeout(tmr); tmr = setTimeout(() => { st.q = q.value; update(); }, 120); });
+}
+function select(k, scroll) {
+  st.sel = st.sel === k ? '' : k; writeHash(); renderTimeline(); renderTable(); G.redraw();
+  if (st.sel && scroll) { const r = document.querySelector('#list tr.sel'); if (r) r.scrollIntoView({block: 'nearest', behavior: reduced ? 'auto' : 'smooth'}); }
+}
+let view = [];
+function update() {
+  view = filtered(); writeHash();
+  $('count').textContent = view.length === A.length ? `${nf(A.length)} alarmen` : `${nf(view.length)} van ${nf(A.length)} alarmen`;
+  renderTimeline(); renderTable(); G.build(view); renderDur();
+}
+
+// ---------- duration histogram
+const SHORT = ['< 3 s', '3 s–5 m', '5 m–1 u', '1 u–1 d', '1–7 d', '7–30 d', '30+ d'];
+const BINS = [[0, 3, '< 3 s'], [3, 300, '3 s – 5 min'], [300, 3600, '5 min – 1 uur'], [3600, DAY, '1 uur – 1 dag'], [DAY, 7 * DAY, '1 – 7 dagen'], [7 * DAY, 30 * DAY, '7 – 30 dagen'], [30 * DAY, Infinity, '30+ dagen']];
+function roundTop(x, y, w, h, r) { r = Math.min(r, w / 2, h); return `M${x} ${y + h}V${y + r}Q${x} ${y} ${x + r} ${y}H${x + w - r}Q${x + w} ${y} ${x + w} ${y + r}V${y + h}Z`; }
+function renderDur() {
+  const svg = $('dur'), W = svg.parentElement.clientWidth - 40, nar = W < 460, T = 34, B = nar ? 46 : 34, L = 34, R = 4;
+  const missed = view.filter(a => a.d > 300).length;
+  $('durhero').innerHTML = view.length ? `<b>${Math.round(missed / view.length * 100)}%</b> kwam pas na meer dan 5 minuten. Zeek was die scanner toen al vergeten.` : 'Geen alarmen in deze selectie.';
+  let H = nar ? 250 : 300;
+  const mine = svg.closest('.card'), other = $('graph').closest('.card');
+  if (getComputedStyle(svg.closest('.grid2')).gridTemplateColumns.trim().split(/\s+/).length > 1) {
+    const off = svg.getBoundingClientRect().top - mine.getBoundingClientRect().top;
+    H = Math.round(Math.max(280, Math.min(600, other.offsetHeight - off - 22)));
+  }
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('height', H); svg.style.width = W + 'px';
+  const c = BINS.map(([lo, hi]) => { const r = view.filter(a => a.d >= lo && a.d < hi); return [r.filter(a => !a.t).length, r.filter(a => a.t).length]; });
+  const max = Math.max(1, ...c.map(([s, n]) => s + n));
+  const step = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500].find(s => max / s <= 4) || Math.ceil(max / 4);
+  const top = Math.ceil(max / step) * step, y = v => T + 16 + (H - T - 16 - B) * (1 - v / top), bw = (W - L - R) / BINS.length, w = Math.min(44, bw * .62);
+  let g = `<rect x="${L + 2 * bw}" y="${T - 26}" width="${W - R - L - 2 * bw}" height="${H - B - T + 26}" fill="var(--brand-wash)" rx="6"/>`
+    + `<text x="${L + 2 * bw + 8}" y="${T - 10}" style="fill:var(--brand-ink);font-weight:600">alleen SilkLog onthoudt dit</text>`;
+  for (let v = 0; v <= top; v += step) g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${v ? 'var(--grid)' : 'var(--axis)'}"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end" style="font-variant-numeric:tabular-nums">${nf(v)}</text>`;
+  for (const [i, lab] of [[1, 'psd'], [2, 'Zeek']]) {
+    const x = L + i * bw;
+    g += `<line x1="${x}" x2="${x}" y1="${T - 26}" y2="${H - B}" stroke="var(--ink3)" stroke-width="1.5"/>`;
+    if (i === 1) g += `<text x="${x - 6}" y="${T - 10}" text-anchor="end" style="fill:var(--ink)">${lab}</text>`;
+  }
+  g += `<text x="${L + 2 * bw - 6}" y="${T - 10}" text-anchor="end" style="fill:var(--ink)">Zeek</text>`;
+  BINS.forEach(([lo, hi, lab], i) => {
+    const [s, n] = c[i], cx = L + bw * i + bw / 2, x = cx - w / 2;
+    let segs = '';
+    const y0 = y(0), ys = y(s), yn = y(s + n);
+    if (s) segs += `<path d="${n ? `M${x} ${y0}V${ys + 1}H${x + w}V${y0}Z` : roundTop(x, ys, w, y0 - ys, 4)}" fill="var(--s1)"/>`;
+    if (n) segs += `<path d="${roundTop(x, yn, w, Math.max(1, (s ? ys - 1 : y0) - yn - (s ? 1 : 0)), 4)}" fill="var(--s2)"/>`;
+    if (s + n) segs += `<text x="${cx}" y="${yn - 6}" text-anchor="middle" style="fill:var(--ink);font-variant-numeric:tabular-nums">${nf(s + n)}</text>`;
+    const parts = lab.split(' – '), tiny = bw < 50;
+    const xl = tiny ? `<text x="${cx}" y="${H - B + 18}" text-anchor="middle">${SHORT[i]}</text>` : nar && parts.length > 1 ? `<text x="${cx}" y="${H - B + 16}" text-anchor="middle">${parts[0]} –</text><text x="${cx}" y="${H - B + 30}" text-anchor="middle">${parts[1]}</text>`
+      : `<text x="${cx}" y="${H - B + 18}" text-anchor="middle">${lab}</text>`;
+    const al = `${lab}: ${s} ${s === 1 ? 'bron' : 'bronnen'}, ${n} ${n === 1 ? 'netwerk' : 'netwerken'}`;
+    g += `<g class="bin" tabindex="0" role="img" aria-label="${al}" data-b="${i}"><rect class="hit" x="${L + bw * i + 2}" y="${T - 4}" width="${bw - 4}" height="${H - B - T + 4}" fill="transparent" rx="6"/>${segs}${xl}</g>`;
+  });
+  svg.innerHTML = g;
+  const show = (el, x, yy) => { const i = +el.dataset.b, [s, n] = c[i];
+    tipAt(x, yy, `<div class="h" style="font-weight:600">${BINS[i][2]}</div><dl><dt>${kind(0)}</dt><dd>${nf(s)}</dd><dt>${kind(1)}</dt><dd>${nf(n)}</dd></dl>
+      ${i < 2 ? `<div class="note" style="margin-top:6px">${i === 0 ? 'Ook psd en Zeek zien dit.' : 'Zeek ziet dit nog, psd niet meer.'}</div>` : '<div class="note" style="margin-top:6px">Zeek en psd waren deze scanner al vergeten.</div>'}`); };
+  svg.querySelectorAll('.bin').forEach(el => {
+    el.addEventListener('mousemove', e => show(el, e.clientX, e.clientY));
+    el.addEventListener('mouseleave', hideTip);
+    el.addEventListener('focus', () => { const r = el.getBoundingClientRect(); show(el, r.right - 10, r.top + 20); });
+    el.addEventListener('blur', hideTip);
+  });
+}
+
+// ---------- timeline
+let tlRows = [], tlActive = -1, tlGeom = null;
+function niceStep(span, px) {
+  const S_ = [60, 300, 900, 1800, 3600, 3 * 3600, 6 * 3600, 12 * 3600, DAY, 2 * DAY, 7 * DAY, 14 * DAY, 30 * DAY, 60 * DAY];
+  return S_.find(s => span / s <= px / 92) || 90 * DAY;
+}
+function renderTimeline() {
+  const svg = $('tl'), ax = $('tlaxis'), W = $('tlwrap').clientWidth, nar = W < 520;
+  tlRows = [...view].sort((a, b) => a.f - b.f || a.a - b.a);
+  const rh = tlRows.length > 80 ? 20 : 24, L = nar ? 118 : 200, R = 18, AH = 30, H = Math.max(rh * tlRows.length + 8, 60);
+  ax.setAttribute('viewBox', `0 0 ${W} ${AH}`); ax.setAttribute('height', AH); ax.style.width = svg.style.width = W + 'px';
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('height', H);
+  if (!tlRows.length) { ax.innerHTML = ''; svg.innerHTML = `<text x="${W / 2}" y="34" text-anchor="middle">Geen alarmen in deze selectie.</text>`; tlGeom = null; return; }
+  const t0 = Math.min(...tlRows.map(a => a.f)), t1 = Math.max(...tlRows.map(a => a.a)), span = Math.max(t1 - t0, 60);
+  const pad = span * .02, x = t => L + (t - t0 + pad) / (span + 2 * pad) * (W - L - R);
+  const sim = SIM(t1), step = niceStep(span, W - L - R);
+  let ag = `<line x1="${L}" x2="${W - R}" y1="${AH - .5}" y2="${AH - .5}" stroke="var(--axis)"/>`, gg = '';
+  let prevDay = null;
+  for (let t = Math.ceil((t0 - pad) / step) * step; t <= t1 + pad; t += step) {
+    const X = x(t); if (X < L - 1) continue;
+    let lab;
+    if (sim) lab = step >= DAY ? 'dag ' + Math.round(t / DAY) : 'dag ' + Math.floor(t / DAY) + ' ' + p2(Math.floor(t % DAY / 3600)) + 'u';
+    else if (step >= DAY) lab = dm(t);
+    else { const day = dm(t); lab = day !== prevDay ? day + ' ' + hm(t) : hm(t); prevDay = day; }
+    ag += `<text x="${X}" y="${AH - 10}" text-anchor="middle">${lab}</text><line x1="${X}" x2="${X}" y1="${AH - 4}" y2="${AH}" stroke="var(--axis)"/>`;
+    gg += `<line x1="${X}" x2="${X}" y1="0" y2="${H}" stroke="var(--grid)"/>`;
+  }
+  ax.innerHTML = ag;
+  const maxC = Math.floor((L - 16) / 7);
+  let rows = '';
+  tlRows.forEach((a, i) => {
+    const yc = 4 + i * rh + rh / 2, c = a.t ? 'var(--s2)' : 'var(--s1)', x1 = x(a.f), x2 = Math.max(x(a.a), x1 + 3), sel = a.k === st.sel;
+    if (sel) rows += `<rect x="0" y="${yc - rh / 2}" width="${W}" height="${rh}" fill="var(--brand-wash2)" rx="4"/>`;
+    rows += `<text class="k" x="${L - 12}" y="${yc + 4}" text-anchor="end"${sel ? ' style="font-weight:700"' : ''}>${esc(short(a.k, maxC))}</text>`
+      + `<line x1="${x1}" x2="${x2}" y1="${yc}" y2="${yc}" stroke="${c}" stroke-width="2" stroke-linecap="round"/>`
+      + `<circle cx="${x1}" cy="${yc}" r="2.6" fill="${c}"/>`
+      + (a.h ? `<circle cx="${x2}" cy="${yc}" r="5" fill="${c}" stroke="var(--surface)" stroke-width="2"/>`
+             : `<circle cx="${x2}" cy="${yc}" r="4.2" fill="var(--surface)" stroke="${c}" stroke-width="2"/>`);
+  });
+  svg.innerHTML = gg + `<rect id="tlhov" x="0" y="0" width="${W}" height="${rh}" fill="var(--brand-wash)" rx="4" visibility="hidden"/>` + rows;
+  tlGeom = {rh, W};
+}
+function setupTimeline() {
+  const svg = $('tl'), hov = () => $('tlhov');
+  const rowAt = e => { const r = svg.getBoundingClientRect(); if (!tlGeom) return -1; const i = Math.floor((e.clientY - r.top - 4) / tlGeom.rh); return i >= 0 && i < tlRows.length ? i : -1; };
+  const mark = i => { const h = hov(); if (!h) return; if (i < 0) { h.setAttribute('visibility', 'hidden'); return; } h.setAttribute('y', 4 + i * tlGeom.rh); h.setAttribute('visibility', 'visible'); };
+  svg.addEventListener('mousemove', e => { const i = rowAt(e); mark(i); if (i < 0) return hideTip(); tipAt(e.clientX, e.clientY, alertTip(tlRows[i])); });
+  svg.addEventListener('mouseleave', () => { mark(-1); hideTip(); });
+  svg.addEventListener('click', e => { const i = rowAt(e); if (i >= 0) select(tlRows[i].k, true); });
+  const focusRow = i => {
+    tlActive = Math.max(0, Math.min(tlRows.length - 1, i)); mark(tlActive);
+    const wrap = $('tlwrap'), y = 4 + tlActive * tlGeom.rh, axh = 30;
+    if (y < wrap.scrollTop) wrap.scrollTop = y - 4; else if (y + tlGeom.rh + axh > wrap.scrollTop + wrap.clientHeight) wrap.scrollTop = y + tlGeom.rh + axh - wrap.clientHeight + 4;
+    const r = svg.getBoundingClientRect(); tipAt(r.left + Math.min(r.width * .6, 420), r.top + y + tlGeom.rh, alertTip(tlRows[tlActive]));
+  };
+  svg.addEventListener('keydown', e => {
+    if (!tlRows.length) return;
+    const k = {ArrowDown: 1, ArrowUp: -1, PageDown: 10, PageUp: -10}[e.key];
+    if (k) { e.preventDefault(); focusRow((tlActive < 0 ? (k > 0 ? -1 : tlRows.length) : tlActive) + k); }
+    else if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); focusRow(e.key === 'Home' ? 0 : tlRows.length - 1); }
+    else if ((e.key === 'Enter' || e.key === ' ') && tlActive >= 0) { e.preventDefault(); select(tlRows[tlActive].k, true); focusRow(tlActive); }
+    else if (e.key === 'Escape') { hideTip(); mark(-1); }
+  });
+  svg.addEventListener('blur', () => { hideTip(); mark(-1); });
+}
+
+// ---------- alert table
+const COLS = [['h', 'Ernst'], ['k', 'Bron / netwerk'], ['t', 'Soort'], ['f', 'Eerst gezien'], ['a', 'Alarm'], ['d', 'Gevolgd', 'n'], ['p', 'Poorten', 'n'], ['s', 'Voorbeeldpoorten']];
+function renderTable() {
+  const tb = $('list');
+  const key = st.sort, dir = +st.dir || -1;
+  const cmp = (a, b) => key === 'k' ? a.k.localeCompare(b.k, 'nl', {numeric: true}) : (key === 's' ? 0 : (+a[key]) - (+b[key]));
+  const rows = [...view].sort((a, b) => dir * cmp(a, b) || b.a - a.a);
+  tb.innerHTML = `<caption class="sr">Alle alarmen, gesorteerd op ${COLS.find(c => c[0] === key)?.[1] || 'alarm'}</caption><thead><tr>` + COLS.map(([k, lab, cls]) => k === 's'
+    ? `<th scope="col">${lab}</th>`
+    : `<th scope="col" class="${cls || ''}"${k === key ? ` aria-sort="${dir > 0 ? 'ascending' : 'descending'}"` : ''}><button type="button" data-k="${k}">${lab}<span class="ar" aria-hidden="true">${k === key ? (dir > 0 ? '▲' : '▼') : '↕'}</span></button></th>`).join('') + '</tr></thead><tbody>'
+    + (rows.length ? rows.map(a => `<tr data-k="${esc(a.k)}"${a.k === st.sel ? ' class="sel" aria-selected="true"' : ''}><td>${sev(a.h)}</td><td><button type="button" class="key" aria-pressed="${a.k === st.sel}">${esc(a.k)}</button></td><td>${kind(a.t)}</td>
+      <td>${esc(a.wf)}</td><td>${esc(a.wa)}</td><td class="n">${dur(a.d)}</td><td class="n">${nf(a.p)}</td><td class="ports">${a.s.slice(0, 8).join(', ')}</td></tr>`).join('')
+      : `<tr><td colspan="8" style="color:var(--ink2);text-align:center;padding:24px">Geen alarmen in deze selectie.</td></tr>`) + '</tbody>';
+  $('listsub').textContent = total > A.length ? `De ${nf(A.length)} nieuwste van ${nf(total)} alarmen sinds de start. Alle alarmen staan ook in alarmen.log en de Obsidian-vault.` : 'Klik een rij om die in de grafieken te markeren. Klik een kolomkop om te sorteren.';
+}
+function setupTable() {
+  $('list').addEventListener('click', e => {
+    const b = e.target.closest('th button');
+    if (b) { const k = b.dataset.k; st.dir = st.sort === k ? -(+st.dir || -1) : (k === 'k' ? 1 : -1); st.sort = k; writeHash(); renderTable();
+      const nb = document.querySelector(`#list th button[data-k="${k}"]`); if (nb) nb.focus(); return; }
+    const tr = e.target.closest('tbody tr[data-k]'); if (tr) { select(tr.dataset.k, false); const nb = document.querySelector(`#list tr.sel .key, #list tr[data-k="${CSS.escape(tr.dataset.k)}"] .key`); if (nb) nb.focus({preventScroll: true}); }
+  });
+}
+
+// ---------- force graph
+const G = (() => {
+  const cv = $('graph'), pos = new Map();
+  let ctx, W = 0, H = 0, dpr = 1, nodes = [], links = [], idx = new Map(), alpha = 0, raf = 0, hover = null, drag = null, kbd = -1, col = {}, hiddenPorts = 0, labelPorts = new Set();
+  const R = {src: 5.5, net: 7, port: 3.6};
+  function size() {
+    dpr = Math.min(devicePixelRatio || 1, 2); W = cv.clientWidth; H = cv.clientHeight;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    col = {src: css('--s1'), net: css('--s2'), port: css('--s3'), ink: css('--ink'), ink2: css('--ink2'), surface: css('--surface'), link: css('--axis'), brand: css('--brand')};
+  }
+  function build(all) {
+    if (!W) size();
+    const CAP = W < 520 ? 80 : 150, list = all.length > CAP ? [...all].sort((a, b) => (b.h - a.h) || (b.a - a.a)).slice(0, CAP) : all;
+    nodes = []; links = []; idx = new Map();
+    const add = (id, type, label, extra) => {
+      if (idx.has(id)) { Object.assign(nodes[idx.get(id)], extra || {}); return idx.get(id); }
+      const p = pos.get(id); idx.set(id, nodes.length);
+      nodes.push({id, type, label, x: p ? p.x : W / 2 + (Math.random() - .5) * W * .7, y: p ? p.y : H / 2 + (Math.random() - .5) * H * .7, vx: 0, vy: 0, deg: 0, ...extra});
+      return idx.get(id);
+    };
+    const portDeg = new Map(), netKids = new Map(), netAlert = new Set();
+    for (const a of list) { if (a.t) netAlert.add(a.n); else netKids.set(a.n, (netKids.get(a.n) || 0) + 1); }
+    for (const a of list) for (const p of a.s) portDeg.set(p, (portDeg.get(p) || 0) + 1);
+    const ranked = [...portDeg.entries()].sort((a, b) => b[1] - a[1]);
+    const cap = list.length > 120 ? 90 : 160, keep = new Set(ranked.slice(0, cap).filter(([, d], i) => d > 1 || i < 40 || ranked.length <= cap).map(([p]) => p));
+    hiddenPorts = portDeg.size - keep.size;
+    labelPorts = new Set(ranked.slice(0, 18).map(([p]) => p));
+    for (const a of list) {
+      const nl = netLabel(a.n);
+      const s = a.t ? add('n:' + a.n, 'net', nl, {a}) : add('a:' + a.k, 'src', a.k, {a});
+      if (!a.t && a.n && (netAlert.has(a.n) || (netKids.get(a.n) || 0) > 1)) { const n = add('n:' + a.n, 'net', nl); links.push([s, n, 46]); }
+      for (const p of a.s) if (keep.has(p)) links.push([s, add('p:' + p, 'port', String(p), {port: p}), 30]);
+    }
+    for (const [i, j] of links) { nodes[i].deg++; nodes[j].deg++; }
+    // place new nodes near a neighbour
+    for (const [i, j] of links) { const a = nodes[i], b = nodes[j]; if (!pos.has(b.id) && pos.has(a.id)) { b.x = a.x + (Math.random() - .5) * 40; b.y = a.y + (Math.random() - .5) * 40; } }
+    $('gnote').textContent = !list.length ? 'Geen alarmen in deze selectie.' : [all.length > list.length ? `Toont de ${nf(list.length)} belangrijkste van ${nf(all.length)} alarmen (ernst hoog en nieuwste eerst). Filter of zoek om in te zoomen.` : '',
+      hiddenPorts > 0 ? `${nf(hiddenPorts)} poorten die bij maar één alarm voorkomen zijn weggelaten; ze staan wel in de tabel.` : ''].filter(Boolean).join(' ');
+    kbd = -1; alpha = 1; settle(reduced ? 400 : 160); start();
+  }
+  function tick() {
+    const n = nodes.length, per = W * H / Math.max(1, n), cell = Math.max(36, Math.min(80, Math.sqrt(per) * 2.2)), K = Math.max(25, Math.min(260, per * .3)), grav = n > 150 ? 3 : n > 60 ? 1.6 : 1, grid = new Map();
+    for (let i = 0; i < n; i++) { const o = nodes[i], k = Math.floor(o.x / cell) + ',' + Math.floor(o.y / cell); (grid.get(k) || grid.set(k, []).get(k)).push(i); }
+    for (let i = 0; i < n; i++) {
+      const a = nodes[i], gx = Math.floor(a.x / cell), gy = Math.floor(a.y / cell);
+      for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+        const arr = grid.get((gx + dx) + ',' + (gy + dy)); if (!arr) continue;
+        for (const j of arr) { if (j <= i) continue; const b = nodes[j]; let ex = a.x - b.x, ey = a.y - b.y, d2 = ex * ex + ey * ey;
+          if (d2 > cell * cell) continue; if (d2 < .01) { ex = Math.random() - .5; ey = Math.random() - .5; d2 = .5; }
+          const f = K / d2 * alpha; a.vx += ex * f; a.vy += ey * f; b.vx -= ex * f; b.vy -= ey * f; }
+      }
+    }
+    for (const [i, j, L] of links) { const a = nodes[i], b = nodes[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, f = (d - L) * .045 * alpha;
+      a.vx += dx / d * f; a.vy += dy / d * f; b.vx -= dx / d * f; b.vy -= dy / d * f; }
+    const m = 18;
+    for (const o of nodes) { if (o === drag) { o.vx = o.vy = 0; continue; }
+      const gk = grav * (o.deg ? 1 : 2.6); o.vx += (W / 2 - o.x) * .004 * gk * alpha; o.vy += (H / 2 - o.y) * .007 * gk * alpha;
+      o.x = Math.max(m, Math.min(W - m, o.x + (o.vx *= .6))); o.y = Math.max(m, Math.min(H - m, o.y + (o.vy *= .6))); }
+    alpha *= .985;
+  }
+  function settle(n) { for (let i = 0; i < n && alpha > .02; i++) tick(); }
+  function start() { if (raf) return; const loop = () => { if (!reduced && (alpha > .02 || drag)) { tick(); if (drag) alpha = Math.max(alpha, .25); } draw(); raf = (!reduced && (alpha > .02 || drag)) ? requestAnimationFrame(loop) : 0; for (const o of nodes) pos.set(o.id, {x: o.x, y: o.y}); }; raf = requestAnimationFrame(loop); }
+  const selNode = () => st.sel ? nodes.find(o => o.a && o.a.k === st.sel) : null;
+  function draw() {
+    if (!ctx) return;
+    ctx.clearRect(0, 0, W, H);
+    const focus = hover || (kbd >= 0 ? nodes[kbd] : null) || selNode();
+    const near = new Set();
+    if (focus) { near.add(focus); for (const [i, j] of links) { if (nodes[i] === focus) near.add(nodes[j]); if (nodes[j] === focus) near.add(nodes[i]); } }
+    const dim = o => focus && !near.has(o);
+    ctx.lineWidth = 1;
+    for (const [i, j] of links) { const a = nodes[i], b = nodes[j], on = focus && (a === focus || b === focus);
+      ctx.globalAlpha = focus ? (on ? 1 : .12) : .7; ctx.strokeStyle = on ? col.ink2 : col.link; ctx.lineWidth = on ? 1.5 : 1;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+    for (const o of nodes) {
+      ctx.globalAlpha = dim(o) ? .18 : 1;
+      const r = R[o.type] + (o.type === 'port' ? Math.min(3, Math.sqrt(o.deg) * .5) : 0), c = col[o.type];
+      const low = o.a && !o.a.h, orphan = o.type === 'net' && !o.a;
+      ctx.beginPath();
+      if (o.type === 'net') { const s = r * 1.7; ctx.roundRect ? ctx.roundRect(o.x - s / 2, o.y - s / 2, s, s, 3) : ctx.rect(o.x - s / 2, o.y - s / 2, s, s); }
+      else ctx.arc(o.x, o.y, r, 0, Math.PI * 2);
+      ctx.lineWidth = 2;
+      if (low) { ctx.fillStyle = col.surface; ctx.fill(); ctx.strokeStyle = c; ctx.stroke(); }
+      else { ctx.fillStyle = c; if (orphan) ctx.globalAlpha *= .55; ctx.fill(); ctx.strokeStyle = col.surface; ctx.stroke(); }
+      if (o.a && o.a.k === st.sel) { ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(o.x, o.y, r + 5, 0, Math.PI * 2); ctx.strokeStyle = col.brand; ctx.lineWidth = 2; ctx.stroke(); }
+    }
+    ctx.globalAlpha = 1; ctx.textBaseline = 'middle';
+    const few = nodes.filter(o => o.type === 'src').length <= 24, fewNet = nodes.filter(o => o.type === 'net').length <= 16;
+    for (const o of nodes) {
+      const show = o === focus || (focus ? near.has(o) && o.type !== 'src' : ((o.type === 'net' && (fewNet || o.deg >= 4)) || (o.type === 'port' && labelPorts.has(o.port)) || (o.type === 'src' && few)));
+      if (!show) continue;
+      const big = o === focus;
+      ctx.font = (o.type === 'port' ? '' : '') + (big ? '600 12.5px ' : '11.5px ') + (o.type === 'port' ? 'system-ui, sans-serif' : 'ui-monospace, Consolas, monospace');
+      const t = o.type === 'port' ? o.label : short(o.label, 26), tw = ctx.measureText(t).width;
+      let lx = o.x + 10; if (lx + tw > W - 4) lx = o.x - 10 - tw;
+      ctx.lineWidth = 3; ctx.strokeStyle = col.surface; ctx.strokeText(t, lx, o.y); ctx.fillStyle = o.type === 'port' ? col.ink2 : col.ink; ctx.fillText(t, lx, o.y);
+    }
+  }
+  function nodeTip(o) {
+    if (o.a) return alertTip(o.a);
+    if (o.type === 'port') { const who = links.filter(([i, j]) => nodes[j] === o).length;
+      return `<div class="h"><b>poort ${esc(o.label)}</b></div><dl><dt>Gescand door</dt><dd>${nf(who)} ${who === 1 ? 'bron of netwerk' : 'bronnen en netwerken'}</dd></dl><div class="note" style="margin-top:6px">Klik om op deze poort te zoeken.</div>`; }
+    const kids = links.filter(([i, j]) => nodes[j] === o).length;
+    return `<div class="h"><b>${esc(o.label)}</b></div><dl><dt>Soort</dt><dd>netwerk zonder eigen alarm</dd><dt>Bronnen met alarm</dt><dd>${nf(kids)}</dd></dl>`;
+  }
+  const at = e => { const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; let best = null, bd = 196;
+    for (const o of nodes) { const d = (o.x - x) ** 2 + (o.y - y) ** 2; if (d < bd) { bd = d; best = o; } } return [best, x, y]; };
+  let down = null;
+  cv.addEventListener('pointerdown', e => { const [o, x, y] = at(e); down = {x, y, o, moved: false}; if (o) { drag = o; dragging = true; cv.classList.add('drag'); cv.setPointerCapture(e.pointerId); alpha = Math.max(alpha, .3); start(); } });
+  cv.addEventListener('pointermove', e => {
+    const [o, x, y] = at(e);
+    if (drag) { if (down && Math.hypot(x - down.x, y - down.y) > 3) down.moved = true; drag.x = x; drag.y = y; tipAt(e.clientX, e.clientY, nodeTip(drag)); return; }
+    if (o !== hover) { hover = o; draw(); }
+    if (o) tipAt(e.clientX, e.clientY, nodeTip(o)); else hideTip();
+    cv.style.cursor = o ? 'pointer' : 'grab';
+  });
+  const up = () => { if (down && down.o && !down.moved) {
+      const o = down.o; if (o.a) select(o.a.k, true); else if (o.type === 'port') { st.q = o.label; $('q').value = o.label; update(); } }
+    drag = null; down = null; dragging = false; cv.classList.remove('drag'); };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('pointerleave', () => { if (!drag) { hover = null; hideTip(); draw(); } });
+  cv.addEventListener('keydown', e => {
+    const order = nodes.map((o, i) => [o, i]).filter(([o]) => o.a).sort((p, q) => p[0].x - q[0].x).map(([, i]) => i);
+    if (!order.length) return;
+    const pos_ = order.indexOf(kbd);
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); kbd = order[(pos_ + 1) % order.length]; }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); kbd = order[(pos_ - 1 + order.length) % order.length]; }
+    else if ((e.key === 'Enter' || e.key === ' ') && kbd >= 0) { e.preventDefault(); select(nodes[kbd].a.k, false); }
+    else if (e.key === 'Escape') { kbd = -1; hideTip(); draw(); return; }
+    else return;
+    draw(); const o = nodes[kbd], r = cv.getBoundingClientRect(); tipAt(r.left + o.x, r.top + o.y, nodeTip(o));
+  });
+  cv.addEventListener('blur', () => { kbd = -1; hideTip(); draw(); });
+  $('relayout').addEventListener('click', () => { pos.clear(); for (const o of nodes) { o.x = W / 2 + (Math.random() - .5) * W * .7; o.y = H / 2 + (Math.random() - .5) * H * .7; } alpha = 1; settle(reduced ? 400 : 60); start(); });
+  return {build, redraw: () => { draw(); }, resize: () => { const old = W; size(); if (old && W !== old) for (const o of nodes) o.x *= W / old; alpha = Math.max(alpha, .1); start(); }, recolor: () => { size(); draw(); }};
+})();
+
+// ---------- storage
+function renderStorage() {
+  const LINE = 200, fixed = num(S.ram) + num(S.snapshot), company = 9;
+  const perAlert = total ? num(S.vaultBytes) / Math.max(1, num(S.vaultFiles) - 1) : 600;
+  const rows = [['1 miljoen', 1e6], ['1 miljard', 1e9], ['1 biljoen', 1e12], ['1 triljoen', 1e18]];
+  const lo = 6, hi = 21, X = v => (Math.log10(Math.max(v, 10 ** lo)) - lo) / (hi - lo) * 100;
+  const vis = v => `<svg viewBox="0 0 100 20" preserveAspectRatio="none" width="100%" height="20" aria-hidden="true" style="display:block;overflow:visible">
+      ${[6, 9, 12, 15, 18, 21].map(e => `<line x1="${X(10 ** e)}" x2="${X(10 ** e)}" y1="5" y2="15" stroke="var(--grid)" stroke-width="1" vector-effect="non-scaling-stroke"/>`).join('')}
+      <line x1="${X(fixed)}" x2="${X(v)}" y1="10" y2="10" stroke="var(--axis)" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
+      <div style="position:relative;height:0"><i style="position:absolute;left:${X(fixed)}%;top:-15px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--s1);box-shadow:0 0 0 2px var(--surface)"></i>
+      <i style="position:absolute;left:${X(v)}%;top:-15px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--s2);box-shadow:0 0 0 2px var(--surface)"></i></div>`;
+  $('store').innerHTML = `<thead><tr><th scope="col">Pogingen</th><th scope="col" class="n">SilkLog</th><th scope="col" class="n">Ruwe logs</th><th scope="col"><span class="sr">Vergelijking op log-schaal</span></th><th scope="col" class="n">Rekentijd SilkLog</th><th scope="col" class="n">Bij een bedrijf (/24)</th></tr></thead><tbody>`
+    + rows.map(([n, v]) => `<tr><td>${n} <span style="color:var(--ink3)">(10<sup>${Math.round(Math.log10(v))}</sup>)</span></td><td class="n">${bytes(fixed)}</td><td class="n">${bytes(v * LINE)}</td><td class="vis">${vis(v * LINE)}</td>
+      <td class="n">${rate ? dur(v / rate) : '–'}</td><td class="n">${dur(v / company)}</td></tr>`).join('') + '</tbody>';
+  $('storenote').innerHTML = `SilkLog = werkgeheugen (${bytes(S.ram)}) plus het state-bestand (${bytes(S.snapshot)}); beide blijven gelijk. Ruwe logs: ${LINE} bytes per regel. `
+    + (rate ? `Rekentijd gemeten in deze run: ${nf(rate >= 1e6 ? rate / 1e6 : rate, 1)}${rate >= 1e6 ? ' miljoen' : ''} pogingen per seconde op één kern. ` : 'Rekentijd: nog te weinig gegevens om de snelheid te meten. ')
+    + `Bedrijf: ~9 pogingen per seconde op een /24 (Akamai, ~3.000 per IP-adres per dag). Obsidian-notities groeien met het aantal <i>alarmen</i>, niet met pogingen: ~${bytes(perAlert)} per notitie. Nederlandse telling: biljoen = 10<sup>12</sup>, triljoen = 10<sup>18</sup>.`;
+}
+
+// ---------- boot
+renderTiles(); renderStorage(); setupLive();
+$('foot').innerHTML = `${document.querySelector('.top svg.logo').outerHTML.replace('class="logo"', '')}SilkLog · een fijne draad door je firewall-log${gen && !SIM(gen) ? ' · gegenereerd ' + esc(new Date(gen * 1000).toLocaleString('nl-NL')) : ''}`;
+if (!A.length) { $('content').hidden = true; $('empty').hidden = false; }
+else {
+  setupFilters(); setupTimeline(); setupTable();
+  view = filtered(); $('count').textContent = '';
+  update(); restoreScroll();
+  let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { renderTimeline(); G.resize(); renderDur(); }, 120); });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => G.recolor());
+}
+addEventListener('scroll', hideTip, {passive: true});
+$('tlwrap').addEventListener('scroll', hideTip, {passive: true});
+
+// ---------- live via silklog.exe: a new alarm refreshes at once (else every 2 minutes)
+if (isLive && location.protocol.startsWith('http')) {
+  const sig = a => a.length + ':' + (a.length ? a[a.length - 1].k + a[a.length - 1].a : '');
+  const mine = sig(ALERTS);
+  setInterval(async () => {
+    try {
+      const d = await (await fetch('/api/data', {cache: 'no-store'})).json();
+      if (sig(d.alerts || []) !== mine) reloadAt = 0;
+    } catch (e) { $('pilltxt').innerHTML = '<b>Verbinding kwijt</b> · opnieuw proberen…'; }
+  }, 10000);
+}
+</script>
+</body>
+</html>

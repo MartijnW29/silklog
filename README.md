@@ -35,6 +35,17 @@ instellingen. Hij maakt een geplande taak die bij het opstarten draait, plus sne
 en een vermelding in *Apps*. Verwijderen gaat via *Apps* of menukeuze 4 en zet alles terug.
 Details staan in de [handleiding](dist/silklog-windows/HANDLEIDING.md).
 
+## Installeren (Linux)
+
+1. Download `SilkLog-1.0.0-linux-x86_64.tar.gz` bij [Releases](../../releases/latest) en pak hem uit.
+2. `sudo ./install.sh --firewall`
+
+SilkLog draait dan als systemd-dienst. Die leest de kernel-log en zet een eigen
+nftables-tabel `inet silklog` die nieuwe inkomende verbindingen logt; als de dienst stopt,
+gaat die tabel weer weg. Alarmen zie je met `journalctl -u silklog -f` en in het dashboard op
+`http://127.0.0.1:7455`. Verwijderen doe je met `sudo ./uninstall.sh`. Meer staat in
+[dist/silklog-linux/LEESMIJ.md](dist/silklog-linux/LEESMIJ.md).
+
 ## Commando's
 
 | Commando | Wat |

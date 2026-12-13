@@ -12,15 +12,22 @@ Op Linux draait het als systemd-dienst die de kernel-log uit de journal leest.
 | `install.sh` | installeert binary, dienst en (met `--firewall`) een LOG-regel |
 | `uninstall.sh` | verwijdert alles en vraagt of de gegevens weg mogen |
 
-## Bouwen
+## Downloaden
 
-Er zit nog geen kant-en-klare Linux-binary in dit pakket. Bouw hem op een Linux-machine
-(Rust via rustup, geen extra crates nodig):
+Download `SilkLog-1.0.0-linux-x86_64.tar.gz` bij de release en pak hem uit:
 
 ```sh
-cd rust
-cargo build --release
-cp target/release/silklog ../dist/silklog-linux/
+tar xzf SilkLog-1.0.0-linux-x86_64.tar.gz
+cd SilkLog-1.0.0-linux-x86_64
+```
+
+De binary is statisch gelinkt (musl) en draait op elke 64-bit Linux, zonder extra pakketten.
+
+Zelf bouwen kan ook, op Linux met Rust (`cd rust && cargo build --release`) of vanaf
+elke computer met Docker:
+
+```sh
+docker run --rm -v "$PWD/rust:/src" -w /src -e CARGO_TARGET_DIR=/src/target-linux   rust:1-alpine sh -c "apk add musl-dev && cargo build --release"
 ```
 
 ## Installeren

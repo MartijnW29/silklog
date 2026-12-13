@@ -17,8 +17,12 @@ verkeer er ook langskomt.
 | Geheugenvenster | 5 min | 3 s | **100 dagen** |
 | Gevangen scans in de benchmark (21 dagen, 9,3 M pogingen) | 1 van 8 | 1 van 8 | **8 van 8** |
 | Valse alarmen in de benchmark | 0 | 0 | **0** |
-| Werkgeheugen (SilkLog vast, onafhankelijk van verkeer) | | 53 MB | **64 MB** |
-| Snelheid | | | **~3 M pogingen/s** |
+| Piekgeheugen in de benchmark | 162 MB | 53 MB | **64 MB, vast** |
+| Snelheid (pogingen per seconde) | 2,6 M | 2,1 M | **2,7 M** |
+
+Zeek en psd zijn hier nagebouwd in Rust met hun standaardinstellingen (Zeek: 5 minuten,
+psd: 3 seconden), zodat alle drie dezelfde invoer op dezelfde machine verwerken. Het geheugen
+van SilkLog staat vast, hoeveel verkeer er ook langskomt. Zelf meten: `silklog bench`.
 
 ## Installeren (Windows)
 

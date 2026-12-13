@@ -5,7 +5,15 @@
 - All-in-one `silklog.exe`: menu, ingebouwde installer, live dashboard op 127.0.0.1:7455, Obsidian-vault en alarmen.log.
 - Geheugenvenster: 100 dagen.
 - Benchmark: SilkLog 8 van 8 scans gevangen, Zeek en psd 1 van 8, met 0 valse alarmen. Snelheid ~3 M pogingen/s, geheugen vast ~64 MB.
-- Open: echte installatie met UAC nog niet getest; Linux-pakket en beveiligingsreview in uitvoering; launchvideo niet gemaakt.
+- Linux-pakket klaar en in release (statische binary + install.sh/uninstall.sh), getest in een systemd-container; beveiligingsreview gedaan (qa/beveiliging.md).
+
+## Voor later (stand 14-12-2026)
+- **Linux, iptables-route:** als ufw of firewalld de firewall herlaadt, kan de LOG-regel van SilkLog uit de INPUT-keten verdwijnen; SilkLog ziet dan niets tot de dienst herstart. Oplossing: de dienst laat de regel elke paar minuten controleren en zet hem terug. (De nftables-route heeft dit niet: eigen tabel.)
+- Vergelijking met echte Snort 3, Suricata en Zeek afmaken (vergelijking/, uitkomst + RESULTAAT.md).
+- DOCENT.md en docs/LESDEMO.md nakijken.
+- Windows-pop-up bij een nieuw alarm.
+- Echte installatie op Windows met UAC testen.
+- Launchvideo (niet gemaakt).
 
 ---
 Hieronder de oude nachttaak-status (historie).

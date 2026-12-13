@@ -3,6 +3,9 @@
 use super::*;
 use std::io::{Read, Write};
 
+const MAX_FILE: u64 = 1 << 30;
+const MAX_CAP: usize = 1 << 22;
+
 struct W(Vec<u8>);
 impl W {
     fn b(&mut self, x: &[u8]) { self.0.extend_from_slice(x); }
@@ -43,6 +46,7 @@ fn get_entry(r: &mut R) -> Result<Entry, String> {
     e.srcs = r.u64()?; e.cold = r.u64()?; e.hits = r.f32()?; e.gen = r.u32()?; e.cold_n = r.u16()?; e.cold_day = r.u16()?;
     for x in e.samp.iter_mut() { *x = r.u16()?; }
     e.nsamp = r.u8()?; e.alerted = r.u8()? != 0;
+    if e.nsamp as usize > e.samp.len() { return Err("beschadigd geheugenbestand (voorbeeldpoorten)".into()); }
     Ok(e)
 }
 fn put_table(w: &mut W, t: &Table) {
@@ -52,11 +56,13 @@ fn put_table(w: &mut W, t: &Table) {
 fn get_table(r: &mut R) -> Result<Table, String> {
     let cap = r.u64()? as usize;
     let n = r.u64()? as usize;
-    if cap > 10_000_000 || n > cap || n > r.0.len() / 64 { return Err("beschadigd geheugenbestand (tabel)".into()); }
-    let mut t = Table::new(cap);
+    // cap >= SAMPLE_K: eviction samples 16 neighbours; at most 4M entries (~1 GB)
+    if !(SAMPLE_K..=MAX_CAP).contains(&cap) || n > cap || n > r.0.len() / 64 { return Err("beschadigd geheugenbestand (tabel)".into()); }
+    let mut t = Table::new(n); // reserve what the file really holds, not what it claims
+    t.cap = cap;
     for i in 0..n {
         let e = get_entry(r)?;
-        t.map.insert(e.key, i as u32);
+        if t.map.insert(e.key, i as u32).is_some() { return Err("beschadigd geheugenbestand (dubbele sleutel)".into()); }
         t.ents.push(e);
         t.meta.push(Meta { stat: r.f32()?, hits: r.f32()?, t: r.f32()? });
     }
@@ -68,7 +74,7 @@ fn put_prob(w: &mut W, p: &Prob) {
 }
 fn get_prob(r: &mut R) -> Result<Prob, String> {
     let n = r.u64()? as usize;
-    if n > r.0.len() / 8 { return Err("beschadigd geheugenbestand (prob)".into()); }
+    if n == 0 || n > r.0.len() / 8 { return Err("beschadigd geheugenbestand (prob)".into()); }
     let mut p = Prob::new(n);
     for i in 0..n { p.fp[i] = r.u32()?; p.port[i] = r.u16()?; p.aux[i] = r.u16()?; }
     Ok(p)
@@ -102,7 +108,9 @@ pub(crate) fn save(fw: &Fw, path: &str) -> std::io::Result<u64> {
 
 pub(crate) fn load(path: &str) -> Result<Fw, String> {
     let mut buf = Vec::new();
-    std::fs::File::open(path).and_then(|mut f| f.read_to_end(&mut buf)).map_err(|e| e.to_string())?;
+    // a normal snapshot is ~60 MB; refuse absurd files instead of reading them into RAM
+    std::fs::File::open(path).and_then(|f| f.take(MAX_FILE + 1).read_to_end(&mut buf)).map_err(|e| e.to_string())?;
+    if buf.len() as u64 > MAX_FILE { return Err("geheugenbestand is onwaarschijnlijk groot (> 1 GB)".into()); }
     let r = &mut R(&buf, 0);
     if r.take(4)? != b"FWR1" { return Err("geen SilkLog-geheugenbestand (FWR1)".into()); }
     let seed = r.u64()?;
@@ -113,7 +121,7 @@ pub(crate) fn load(path: &str) -> Result<Fw, String> {
     fw.src = get_table(r)?;
     fw.pre = get_table(r)?;
     let n = r.u64()? as usize;
-    if n > r.0.len() / 15 { return Err("beschadigd geheugenbestand (cold)".into()); }
+    if n == 0 || n > r.0.len() / 15 { return Err("beschadigd geheugenbestand (cold)".into()); }
     fw.cold = Cold::new(n);
     for i in 0..n { fw.cold.fp[i] = r.u32()?; fw.cold.bits[i] = r.u64()?; fw.cold.cnt[i] = r.u8()?; fw.cold.day[i] = r.u16()?; }
     fw.pb_src = get_prob(r)?;
@@ -125,6 +133,7 @@ pub(crate) fn load(path: &str) -> Result<Fw, String> {
         a.ports = r.f32()?; a.first = r.f64()?;
         for x in a.samp.iter_mut() { *x = r.u16()?; }
         a.nsamp = r.u8()?;
+        if a.nsamp as usize > a.samp.len() { return Err("beschadigd geheugenbestand (alarm)".into()); }
         fw.alerts.push(a);
     }
     if r.1 != buf.len() { return Err("onverwachte bytes aan het eind van de snapshot".into()); }

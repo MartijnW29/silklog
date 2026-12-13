@@ -1,0 +1,119 @@
+#!/bin/sh
+# SilkLog - installatie op Linux (systemd)
+# (c) 2026 Martijn Wening. Alle rechten voorbehouden.
+#
+# Gebruik: sudo ./install.sh [--firewall] [--binary PAD]
+#   --firewall     voeg zelf een LOG-regel toe voor nieuwe inkomende SYN's
+#                  (nftables, anders iptables); wordt bij elke start van de
+#                  dienst opnieuw gezet en bij stoppen weer weggehaald
+#   --binary PAD   gebruik deze silklog-binary (standaard ./silklog naast dit script)
+set -eu
+
+HIER=$(cd "$(dirname "$0")" && pwd)
+BIN="$HIER/silklog"
+FIREWALL=0
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --firewall) FIREWALL=1 ;;
+        --binary) [ $# -ge 2 ] || { echo "fout: --binary heeft een pad nodig" >&2; exit 2; }; BIN=$2; shift ;;
+        -h|--help) sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        *) echo "fout: onbekende optie '$1' (zie --help)" >&2; exit 2 ;;
+    esac
+    shift
+done
+
+[ "$(id -u)" -eq 0 ] || { echo "fout: start dit script met sudo of als root" >&2; exit 1; }
+command -v systemctl >/dev/null 2>&1 || { echo "fout: systemd niet gevonden; start silklog dan zelf, zie LEESMIJ.md" >&2; exit 1; }
+command -v journalctl >/dev/null 2>&1 || { echo "fout: journalctl niet gevonden" >&2; exit 1; }
+[ -f "$BIN" ] || { echo "fout: binary niet gevonden: $BIN (bouw hem eerst, zie LEESMIJ.md)" >&2; exit 1; }
+if [ "$(head -c 4 "$BIN" | od -An -c | tr -d ' ')" != '177ELF' ]; then
+    echo "fout: $BIN is geen Linux-programma (ELF); silklog.exe werkt hier niet" >&2
+    exit 1
+fi
+
+echo "SilkLog installeren..."
+install -m 0755 "$BIN" /usr/local/bin/silklog
+install -d -m 0755 /usr/local/share/doc/silklog
+[ -f "$HIER/LEESMIJ.md" ] && install -m 0644 "$HIER/LEESMIJ.md" /usr/local/share/doc/silklog/LEESMIJ.md
+install -m 0644 "$HIER/silklog.service" /etc/systemd/system/silklog.service
+
+DROPIN=/etc/systemd/system/silklog.service.d
+if [ "$FIREWALL" -eq 1 ]; then
+    install -d -m 0755 "$DROPIN" /etc/silklog
+    if command -v nft >/dev/null 2>&1; then
+        NFT=$(command -v nft)
+        cat > /etc/silklog/firewall.nft <<'NFT'
+# SilkLog: log elke nieuwe inkomende TCP-SYN (niet van lo); de rest van je firewall blijft gelijk.
+table inet silklog
+delete table inet silklog
+table inet silklog {
+    chain input {
+        type filter hook input priority -10; policy accept;
+        iifname "lo" return
+        tcp flags & (fin|syn|rst|ack) == syn limit rate 50/second burst 100 packets log prefix "silklog: " level info
+    }
+}
+NFT
+        cat > "$DROPIN/firewall.conf" <<CONF
+# Gemaakt door install.sh --firewall
+[Service]
+ExecStartPre=+$NFT -f /etc/silklog/firewall.nft
+ExecStopPost=+-$NFT delete table inet silklog
+CONF
+        echo "  firewall: nftables-tabel 'inet silklog' (logt nieuwe inkomende SYN's)"
+    elif command -v iptables >/dev/null 2>&1; then
+        cat > /etc/silklog/firewall.sh <<'IPT'
+#!/bin/sh
+# SilkLog: LOG-regel voor nieuwe inkomende TCP-SYN's. Gebruik: firewall.sh aan|uit
+REGEL="! -i lo -p tcp --syn -m limit --limit 50/second --limit-burst 100 -j LOG --log-prefix silklog: --log-level 6"
+for T in iptables ip6tables; do
+    command -v "$T" >/dev/null 2>&1 || continue
+    # shellcheck disable=SC2086
+    while $T -D INPUT $REGEL 2>/dev/null; do :; done
+    # shellcheck disable=SC2086
+    [ "${1:-aan}" = aan ] && $T -I INPUT 1 $REGEL
+done
+exit 0
+IPT
+        chmod 0755 /etc/silklog/firewall.sh
+        cat > "$DROPIN/firewall.conf" <<'CONF'
+# Gemaakt door install.sh --firewall
+[Service]
+ExecStartPre=+/etc/silklog/firewall.sh aan
+ExecStopPost=+-/etc/silklog/firewall.sh uit
+CONF
+        echo "  firewall: iptables/ip6tables LOG-regel bovenaan INPUT"
+    else
+        echo "let op: nft en iptables niet gevonden; firewall-regel niet toegevoegd" >&2
+    fi
+fi
+
+systemctl daemon-reload
+systemctl enable --now silklog.service
+systemctl restart silklog.service
+
+echo
+echo "Klaar. SilkLog draait als dienst 'silklog'."
+echo "  status:     systemctl status silklog   of   sudo silklog status"
+echo "  alarmen:    journalctl -u silklog -f"
+echo "  dashboard:  http://127.0.0.1:7455/ (alleen vanaf deze computer)"
+if [ "$FIREWALL" -eq 0 ]; then
+    cat <<'TXT'
+
+Let op: SilkLog ziet alleen verbindingspogingen die je firewall naar de
+kernel-log schrijft. Heb je nog geen LOG-regel voor nieuwe inkomende SYN's,
+draai dan opnieuw met --firewall, of zet zelf zo'n regel:
+
+  nftables:
+    nft add table inet silklog
+    nft add chain inet silklog input '{ type filter hook input priority -10; policy accept; }'
+    nft add rule inet silklog input iifname != "lo" tcp flags \& \(fin\|syn\|rst\|ack\) == syn \
+        limit rate 50/second burst 100 packets log prefix '"silklog: "' level info
+  iptables:
+    iptables -I INPUT 1 ! -i lo -p tcp --syn -m limit --limit 50/second \
+        --limit-burst 100 -j LOG --log-prefix "silklog: " --log-level 6
+
+Deze handmatige regels blijven niet bewaard na een herstart.
+TXT
+fi

@@ -1,6 +1,6 @@
-# Firewall-geheugen: trage scans tóch vangen
+# SilkLog: trage scans tóch vangen
 
-**Stand: 13-12-2026, nacht.** Onderzoek + werkend prototype (`fwmem/`) + benchmark + Docker-lab.
+**Stand: 13-12-2026, nacht.** Onderzoek + werkend prototype (`fwmem/`) + benchmark + Docker-lab. Het product heet SilkLog (vroeger fwmem/Olifant); `fwmem/` is de naam van de Python-map en `fwmem.exe` van de oude Rust-binary.
 
 ## TL;DR
 
@@ -25,7 +25,7 @@
 
 **Gevolg:** elke scan die langzamer is dan het venster valt erdoorheen. Hetzelfde geldt voor scans over veel bron-IP's (botnet, /24, IPv6), want die tellen per IP.
 
-## 2. Het ontwerp (fwmem)
+## 2. Het ontwerp (SilkLog)
 
 ```
 logs (nftables / iptables LOG / tcpdump / JSON / later eBPF)
@@ -62,7 +62,7 @@ Kernkeuzes, met de reden erbij:
 
 Synthetische benchmark (`python -m fwmem.sim`, 8 dagen virtuele tijd, ~283k ruis-events van internet-achtergrondruis en 200 legitieme clients), seeds 7 en 11 met hetzelfde beeld:
 
-| Scenario | Zeek-achtig (5 min) | psd-achtig (3 s) | **fwmem** (tijd tot alert) |
+| Scenario | Zeek-achtig (5 min) | psd-achtig (3 s) | **SilkLog** (tijd tot alert) |
 |---|---|---|---|
 | S1 snelle scan 1000 poorten | ✅ | ✅ | ✅ 0 min |
 | S2 `nmap -T0`, 1 poort / 5 min | ❌ | ❌ | ✅ 45 min |
@@ -85,23 +85,23 @@ Synthetische benchmark (`python -m fwmem.sim`, 8 dagen virtuele tijd, ~283k ruis
 | 2,0 ev/s | oude standaard (ruisaandeel 1%, prefixdrempel 15) | 8/9 (S4 gemist) | 451, waarvan 334 prefix |
 | 2,0 ev/s | ruisaandeel 0,1%, prefixdrempel 25, **met koude laag** | **9/9** | 34, waarvan 29 "sweep" door IP's die steeds terugkomen uit ruis-/24's (in werkelijkheid ook scanners) |
 | 2,0 ev/s | idem, hete tabel maar 20k + koude laag | 9/9 | 18 |
-| 2,0 ev/s | **definitief**: + ernst, + `long_days=60`, gecorrigeerde evaluatie | **9/9** | 43, waarvan **1 met ernst hoog** (rest: sweeps op ruispoorten, gemarkeerd als "laag") |
+| 2,0 ev/s | **definitief**: + ernst, + `long_days=100`, gecorrigeerde evaluatie | **9/9** | 43, waarvan **1 met ernst hoog** (rest: sweeps op ruispoorten, gemarkeerd als "laag") |
 | 2,0 ev/s | + geheime drempel 8–10 per bron | **9/9** | 44, waarvan 3 met ernst hoog |
 
 Les: de aggregatie-tiers moeten ruispoorten streng wegfilteren, en zonder koude laag hangt het vangen van de traagste scans af van de tabelgrootte.
 
 Snelheid: Python-prototype ±10.000–11.000 events/s (baselines ±300k/s, maar die doen veel minder). Het knelpunt is de keyed hash (blake2b) die 3× per event draait. In C/Rust met SipHash of xxh3 moet 1–5 M events/s per core haalbaar zijn. Een firewall-log is zelden meer dan 10k/s.
 
-**Echt Docker-lab** (`lab/`): nmap `-T4` (1000 poorten), `-T1` (20 poorten, 15 s ertussen), `-T0` (14 poorten, 5 min ertussen), decoys (`-D`) en een verspreide scan tegen een eigen container, tcpdump als sensor, fwmem live erop. Uitkomst: `-T4` direct, `-T1` na 2¼ min, `-T0` na 45 min, een decoy-scan als één campagne van 4 IP's, een verspreide scan (6 IP's × 5 poorten, eigen /24) via de prefix-tier na ~8 min, en een IPv6-scan (4 adressen in één /64 × 8 poorten) na 3,4 min. Baselines: 0 alerts op de laatste twee. Beide baselines missen T1 en T0. Details in [lab/RESULTAAT.md](lab/RESULTAAT.md).
+**Echt Docker-lab** (`lab/`): nmap `-T4` (1000 poorten), `-T1` (20 poorten, 15 s ertussen), `-T0` (14 poorten, 5 min ertussen), decoys (`-D`) en een verspreide scan tegen een eigen container, tcpdump als sensor, SilkLog live erop. Uitkomst: `-T4` direct, `-T1` na 2¼ min, `-T0` na 45 min, een decoy-scan als één campagne van 4 IP's, een verspreide scan (6 IP's × 5 poorten, eigen /24) via de prefix-tier na ~8 min, en een IPv6-scan (4 adressen in één /64 × 8 poorten) na 3,4 min. Baselines: 0 alerts op de laatste twee. Beide baselines missen T1 en T0. Details in [lab/RESULTAAT.md](lab/RESULTAAT.md).
 
 Unit-tests (`tests/test_basic.py`, 6/6 groen): de parsers (tcpdump, iptables/nftables LOG, JSON), dat het geheugen een herstart overleeft (ook de koude laag), dat het na 2 vensters vergeet, dat herhaling op 1 poort geen alert geeft, en de vault-export.
 
 ## 4. Randgevallen en aanvalskant
 
-| # | Randgeval / aanval | Effect op per-IP-buffer | fwmem nu | Vervolg |
+| # | Randgeval / aanval | Effect op per-IP-buffer | SilkLog nu | Vervolg |
 |---|---|---|---|---|
 | 1 | Trage scan (T0, uren of dagen) | ontglipt | ✅ gevangen tot ±2 weken | venster per omgeving tunen |
-| 2 | Nog trager dan 2 weken (1 probe/dag) | ontglipt | ✅ opgelost met `long_days=60` (nu standaard): tot 60 dagen stilte per bron | daarboven: `long_days` hoger zetten, kost niets extra in geheugen |
+| 2 | Nog trager dan 2 weken (1 probe/dag) | ontglipt | ✅ opgelost met `long_days=100` (nu standaard): tot 100 dagen stilte per bron | daarboven: `long_days` hoger zetten, kost niets extra in geheugen |
 | 3 | Verspreid over /24 of cloud-range | per IP onder drempel | ✅ prefix-tier | /16-tier voor grote clouds |
 | 4 | Botnet over het hele internet | per IP 1–2 poorten | ✅ doel-tier (zegt wélke host, niet wie) | koppeling via gedeelde poortsets (campagne-clustering staat erin voor bronnen die zelf alerten; nog niet voor bronnen met 1–2 poorten) |
 | 5 | IPv6-adresrotatie | elke probe "nieuw" | ✅ /64-tier | ook /56 en /48 |
@@ -122,7 +122,7 @@ Unit-tests (`tests/test_basic.py`, 6/6 groen): de parsers (tcpdump, iptables/nft
 | 21 | Hete tabel loopt vol (veel ruis); trage scanner heeft in het begin te weinig bewijs | entry weg vóór de 2e probe | ✅ koude laag (14 B/bron) | grootte koude laag afstemmen op unieke bronnen per 2 weken |
 | 20 | Aanvaller kent jouw drempel (10 poorten in 2 weken) | | ✅ deels: geheime drempel per bron (8, 9 of 10 poorten, keyed hash, `threshold_jitter=2`). Wie de standaard kent, weet niet waar zijn eigen bron alarm geeft. | 7 poorten per 2 weken blijft eronder; dat is de prijs van weinig valse alerts |
 
-**Aanvalskant (voor het testen, alleen eigen lab):** wat werkt tegen een per-IP-buffer met kort venster: (1) timing trager dan het venster, (2) spreiden over IP's (decoys, botnet, IPv6), (3) het geheugen laten overlopen met gespoofte bronnen, (4) idle-scan via een zombie. fwmem dekt 1–3. Voor 4 en voor "net onder de drempel blijven" bestaat geen volledige oplossing. Die kun je alleen duurder maken voor de aanvaller.
+**Aanvalskant (voor het testen, alleen eigen lab):** wat werkt tegen een per-IP-buffer met kort venster: (1) timing trager dan het venster, (2) spreiden over IP's (decoys, botnet, IPv6), (3) het geheugen laten overlopen met gespoofte bronnen, (4) idle-scan via een zombie. SilkLog dekt 1–3. Voor 4 en voor "net onder de drempel blijven" bestaat geen volledige oplossing. Die kun je alleen duurder maken voor de aanvaller.
 
 ## 5. Plan van aanpak: bouwen en testen
 
@@ -181,7 +181,7 @@ Unit-tests (`tests/test_basic.py`, 6/6 groen): de parsers (tcpdump, iptables/nft
 - Snapshotformaat is nu `FWM2`. Een oude snapshot wordt geweigerd met de melding om hem opnieuw op te bouwen uit de logs.
 - Parser leest nu ook `tcpdump -i any`-regels (met interface en richting).
 - **Gemeten met de definitieve code (seed 7):** bij normale ruis (0,5 ev/s) 9/9 gevangen met **0 valse alerts**. Bij zware ruis (2,0 ev/s) 9/9 gevangen met 43 valse alerts, waarvan **1 met ernst hoog**. Voorheen waren alle ~34–42 hoog. De 4 "valse" doel-alerts uit eerdere runs bleken terecht: ze vielen op hosts die die dag echt gescand werden (S1–S9), maar de evaluatie keek alleen naar bron-IP's. Dat is gerepareerd in `sim.py`. Ruwe uitvoer: `results.json` (0,5) en `results_2.0.json`, `sim_2.0.txt`.
-- **Lange-termijngeheugen (randgeval #2, scans trager dan 2 weken), nu standaard aan: `long_days = 60`.** Bij het roteren van een generatie worden de vergeten poorten in de 64-bits kaart gevouwen (met exact aantal) in plaats van weggegooid. Pas na 60 dagen stilte vergeet een bron echt. De koude opslag bewaart ook 60 dagen. Kosten: 0 extra bytes in het geheugen (de velden bestonden al), 19 B extra per entry in de snapshot (nu 236 B). Getest:
+- **Lange-termijngeheugen (randgeval #2, scans trager dan 2 weken), nu standaard aan: `long_days = 100`.** Bij het roteren van een generatie worden de vergeten poorten in de 64-bits kaart gevouwen (met exact aantal) in plaats van weggegooid. Pas na 100 dagen stilte vergeet een bron echt. De koude opslag bewaart ook 100 dagen. Kosten: 0 extra bytes in het geheugen (de velden bestonden al), 19 B extra per entry in de snapshot (nu 236 B). Getest:
   - 1 probe per 16 dagen (12 poorten): klassiek gemist, met `long_days` gevangen (`test_long_term_memory`).
   - 1 probe per 40 dagen bij `long_days=30`: wordt correct vergeten.
   - 40 dagen pure ruis: ernst-hoog gaat van 2 (klassiek) naar 1, plus 1 extra "laag". Geen merkbare toename van valse alerts.
@@ -217,15 +217,15 @@ Let op:
 
 ## Rust-versie (13-12)
 
-`rust/`, geen externe crates. Draaien: `cargo run --release -- [dagen] [ruis/s] [flood]`. fwmem, Zeek-achtig (5 min, 15 poorten) en psd-achtig (3 s, gewicht 21) draaien alle drie in Rust, op één kern, op dezelfde 9–26 miljoen events. De events: 21 dagen achtergrondruis, een flood van gespoofte bronnen en 8 scanscenario's.
+`rust/`, geen externe crates. Draaien: `cargo run --release -- [dagen] [ruis/s] [flood]`. SilkLog, Zeek-achtig (5 min, 15 poorten) en psd-achtig (3 s, gewicht 21) draaien alle drie in Rust, op één kern, op dezelfde 9–26 miljoen events. De events: 21 dagen achtergrondruis, een flood van gespoofte bronnen en 8 scanscenario's.
 
 | | events/s (1 kern) | piekgeheugen (9 M events, flood 2 M) | piekgeheugen (26 M events, flood 8 M) |
 |---|---|---|---|
 | Zeek-achtig | 2,4–2,6 M | 162 MB | 646 MB |
 | psd-achtig | 2,0 M | 53 MB | 211 MB |
-| **fwmem** | **3,2–3,3 M** | **64 MB** | **67 MB (vast plafond)** |
+| **SilkLog** | **3,2–3,3 M** | **64 MB** | **67 MB (vast plafond)** |
 
-Detectie: fwmem 8 van de 8, de baselines 1 van de 8 (alleen de snelle scan). Valse alerts bij alle drie: 0. Gevangen door fwmem, ook vlak na een flood:
+Detectie: SilkLog 8 van de 8, de baselines 1 van de 8 (alleen de snelle scan). Valse alerts bij alle drie: 0. Gevangen door SilkLog, ook vlak na een flood:
 - nmap -T0: 35–45 min
 - 1 probe per uur: 7–9 uur
 - 1 probe per 6 uur: 42–54 uur
@@ -239,20 +239,20 @@ Wat hem snel maakt:
 2. **Compacte scorelijst:** bij verdringen worden 16 opeenvolgende scores gelezen (3 cachelijnen) in plaats van 16 willekeurige entries.
 3. De poort→bit-koppeling is een geheime permutatie, zodat een aanvaller geen botsingen kan maken. De hashtabel gebruikt SipHash met een geheime sleutel, net als de baselines.
 
-Zeek en psd groeien mee met het aantal bronnen; fwmem niet. Bij 4× meer flood werd Zeek 4× groter, fwmem bleef ~65 MB.
+Zeek en psd groeien mee met het aantal bronnen; SilkLog niet. Bij 4× meer flood werd Zeek 4× groter, SilkLog bleef ~65 MB.
 
 Nog niet in Rust: doel-tier, snapshot, vault-export, labels. Voor die onderdelen doet de Python-versie het werk; de Rust-kern is de hot path.
 
 ### Vergelijking met wat een bedrijf echt binnenkrijgt
 
-| Bron | Getal | fwmem-belasting (1 kern, 3,3 M/s) |
+| Bron | Getal | SilkLog-belasting (1 kern, 3,3 M/s) |
 |---|---|---|
 | Internet-achtergrondscans per IP-adres (Akamai, *Scanning the Scanners*, IMC 2019) | ~3.000 pakketten per dag, 95e percentiel ~5.000 | heel /24 van een bedrijf (256 IP's): ~9 per seconde → 0,0003% |
 | Typische MKB-firewall FortiGate 100F (datasheet) | max. 56.000 nieuwe TCP-sessies per seconde | 1,7% van één kern, ook als elke sessie een scanpoging zou zijn |
 | Zelfde firewall, pakketten | 15 miljoen pakketten per seconde (64-byte, lijnsnelheid) | ~5 kernen. Bij die snelheid kan de firewall zelf al niet meer loggen; daar hoort een eBPF/XDP-sensor bij (fase 3). |
-| Zeek per kern (Zeek-community, sizing) | ~220–250 Mbit/s verkeer per kern | Zeek analyseert al het verkeer; fwmem ziet alleen geweigerde SYN's, dus een veel kleinere stroom |
+| Zeek per kern (Zeek-community, sizing) | ~220–250 Mbit/s verkeer per kern | Zeek analyseert al het verkeer; SilkLog ziet alleen geweigerde SYN's, dus een veel kleinere stroom |
 
-Conclusie: voor een gewoon bedrijf (een paar IP-adressen tot een /24 en een firewall van de 100F-klasse) is fwmem op één kern ruim 50 keer te snel voor het slechtste geval van de firewall. In het normale geval is de marge miljoenen keren.
+Conclusie: voor een gewoon bedrijf (een paar IP-adressen tot een /24 en een firewall van de 100F-klasse) is SilkLog op één kern ruim 50 keer te snel voor het slechtste geval van de firewall. In het normale geval is de marge miljoenen keren.
 
 ## Bewaren bij herstart, Obsidian-export en dashboard (13-12)
 
@@ -281,9 +281,9 @@ Dashboard: één los HTML-bestand met
 
 ### Opslag per aantal pogingen
 
-Het geheugen van fwmem is een vast plafond. Het groeit niet mee met het aantal pogingen.
+Het geheugen van SilkLog is een vast plafond. Het groeit niet mee met het aantal pogingen.
 
-| Pogingen | fwmem RAM | fwmem snapshot | Ruwe logs (200 B/regel) | Rekentijd fwmem (1 kern, 3,2 M/s) | Tijd tot zoveel pogingen bij een bedrijf (/24, ~9/s) |
+| Pogingen | SilkLog RAM | SilkLog snapshot | Ruwe logs (200 B/regel) | Rekentijd SilkLog (1 kern, 3,2 M/s) | Tijd tot zoveel pogingen bij een bedrijf (/24, ~9/s) |
 |---|---|---|---|---|---|
 | 1 miljoen (10^6) | ≤ 65 MB | 27–61 MB | 200 MB | 0,3 s | 31 uur |
 | 1 miljard (10^9) | ≤ 65 MB | 27–61 MB | 200 GB | 5 min | 3,5 jaar |

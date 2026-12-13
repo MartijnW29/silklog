@@ -483,29 +483,58 @@ pub(crate) fn watch(log: &str, dir: &str, once: bool, web: Option<&str>) -> Resu
 
 // ---------- local web server ----------
 
+/// At most this many requests at once; more connections are closed right away.
+const WEB_MAX: usize = 8;
+static WEB_BUSY: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
 fn serve(addr: &str) -> std::io::Result<()> {
-    let l = TcpListener::bind(addr)?;
+    use std::io::{Error, ErrorKind};
+    let a: SocketAddr = addr.parse().map_err(|_| Error::new(ErrorKind::InvalidInput, "ongeldig adres, gebruik bijvoorbeeld 127.0.0.1:7455"))?;
+    if !a.ip().is_loopback() {
+        // the dashboard has no password: never put it on the network
+        return Err(Error::new(ErrorKind::InvalidInput, "alleen een loopback-adres (127.0.0.1 of [::1]) is toegestaan"));
+    }
+    let l = TcpListener::bind(a)?;
     std::thread::spawn(move || {
         for s in l.incoming().flatten() {
-            answer(s);
+            if WEB_BUSY.fetch_add(1, Relaxed) >= WEB_MAX {
+                WEB_BUSY.fetch_sub(1, Relaxed);
+                continue; // dropped: one slow client can't block the dashboard
+            }
+            std::thread::spawn(move || {
+                answer(s);
+                WEB_BUSY.fetch_sub(1, Relaxed);
+            });
         }
     });
     Ok(())
 }
 fn answer(mut s: TcpStream) {
-    let _ = s.set_read_timeout(Some(Duration::from_secs(2)));
     let _ = s.set_write_timeout(Some(Duration::from_secs(5)));
-    let (mut buf, mut n) = ([0u8; 8192], 0);
+    // the whole request head must arrive within 3 s (no slowloris) and fit in 8 KB
+    let end = Instant::now() + Duration::from_secs(3);
+    let (mut buf, mut n, mut complete) = ([0u8; 8192], 0, false);
     while n < buf.len() {
+        let left = end.saturating_duration_since(Instant::now());
+        if left.is_zero() || s.set_read_timeout(Some(left)).is_err() {
+            break;
+        }
         match s.read(&mut buf[n..]) {
             Ok(0) | Err(_) => break,
             Ok(k) => {
                 n += k;
                 if buf[..n].windows(4).any(|w| w == b"\r\n\r\n") {
+                    complete = true;
                     break;
                 }
             }
         }
+    }
+    if !complete {
+        if n > 0 {
+            let _ = s.write_all(b"HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+        }
+        return;
     }
     let req = String::from_utf8_lossy(&buf[..n]);
     let mut hdr = req.split("\r\n");
@@ -530,7 +559,7 @@ fn answer(mut s: TcpStream) {
         }
     };
     let head = format!(
-        "HTTP/1.1 {code}\r\nContent-Type: {ctype}\r\nContent-Length: {}\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\nReferrer-Policy: no-referrer\r\nContent-Security-Policy: default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'\r\nConnection: close\r\n\r\n",
+        "HTTP/1.1 {code}\r\nContent-Type: {ctype}\r\nContent-Length: {}\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\nCross-Origin-Resource-Policy: same-origin\r\nReferrer-Policy: no-referrer\r\nContent-Security-Policy: default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'\r\nConnection: close\r\n\r\n",
         body.len()
     );
     let _ = s.write_all(head.as_bytes());
@@ -608,11 +637,16 @@ fn data_dir() -> String {
 fn program_exe() -> PathBuf {
     PathBuf::from(env("ProgramFiles", "C:\\Program Files")).join("SilkLog").join("silklog.exe")
 }
+/// A Windows system program by full path, not via the search path.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn system32(rel: &str) -> PathBuf {
+    PathBuf::from(env("SystemRoot", r"C:\Windows")).join("System32").join(rel)
+}
 fn open(target: &str) {
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
-        let _ = Command::new("cmd").args(["/C", "start", ""]).arg(target).creation_flags(0x0800_0000).spawn();
+        let _ = Command::new(system32("cmd.exe")).args(["/C", "start", ""]).arg(target).creation_flags(0x0800_0000).spawn();
     }
     #[cfg(not(windows))]
     {
@@ -629,9 +663,12 @@ fn script(name: &str, body: &str, wait: bool) -> Result<(), String> {
         return Err("deze versie van silklog.exe bevat het installatiescript niet".into());
     }
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    let tmp = std::env::temp_dir().join(format!("silklog-{name}.ps1"));
-    fs::write(&tmp, body).map_err(|e| format!("{}: {e}", tmp.display()))?;
-    let mut c = Command::new("powershell");
+    // a fresh, unpredictable name, created new (never an existing file or link)
+    let nonce = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_nanos());
+    let tmp = std::env::temp_dir().join(format!("silklog-{name}-{}-{nonce:x}.ps1", std::process::id()));
+    OpenOptions::new().write(true).create_new(true).open(&tmp).and_then(|mut f| f.write_all(body.as_bytes())).map_err(|e| format!("{}: {e}", tmp.display()))?;
+    // full path: a powershell.exe next to silklog.exe (e.g. in Downloads) must not run
+    let mut c = Command::new(system32("WindowsPowerShell/v1.0/powershell.exe"));
     c.args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"]).arg(&tmp).arg("-Bron").arg(&exe);
     if wait {
         c.status().map(|_| ()).map_err(|e| format!("powershell: {e}"))

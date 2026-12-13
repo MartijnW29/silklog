@@ -238,45 +238,28 @@ Start-ScheduledTask SilkLog
 
 ## Linux
 
-SilkLog werkt ook op Linux, en daar komt het meestal het best tot zijn recht (op
-een server of firewall met een publiek IP-adres). Er komt een apart Linux-pakket
-met alle details. In het kort:
+Op een server of firewall met een publiek IP-adres komt SilkLog het best tot zijn recht.
+Het Linux-pakket staat in de repo onder `dist/silklog-linux/` (zie `LEESMIJ.md` daar).
 
-1. Laat de firewall nieuwe verbindingen loggen, bijvoorbeeld met iptables:
+1. Bouw de binary op Linux: `cd rust && cargo build --release`.
+2. Installeer als root: `sudo ./install.sh --firewall`.
+   `--firewall` zet een eigen nftables-tabel `inet silklog` die nieuwe inkomende
+   verbindingen logt. Die tabel gaat weg zodra de dienst stopt. Zonder die optie
+   toont het script de regel die je zelf kunt zetten.
+3. De systemd-dienst `silklog` leest het kernellogboek via journalctl, dus ook op
+   systemen zonder `/var/log/kern.log`. Hij draait afgeschermd (DynamicUser,
+   ProtectSystem=strict) en bewaart zijn gegevens in `/var/lib/silklog`.
 
-   ```sh
-   iptables -I INPUT -p tcp --syn -m conntrack --ctstate NEW -j LOG --log-prefix "silklog "
-   ```
+Bekijken: dashboard op `http://127.0.0.1:7455` (via een SSH-tunnel als je het van
+een andere computer wilt zien), `sudo silklog status /var/lib/silklog` of
+`journalctl -u silklog -f`. Verwijderen: `sudo ./uninstall.sh`. Dat vraagt of de
+gegevens weg mogen.
 
-   (Met nftables kan hetzelfde met een `log`-regel.)
-
-2. Laat SilkLog het kernellogboek volgen.
-
-   Heeft je systeem `/var/log/kern.log`, gebruik dan:
-
-   ```sh
-   silklog watch /var/log/kern.log /var/lib/silklog
-   ```
-
-   Heeft je systeem geen `/var/log/kern.log` (veel moderne distributies met
-   alleen systemd-journal), lees dan het kernellogboek via journalctl. De `-`
-   betekent: lees van standaardinvoer.
-
-   ```sh
-   journalctl -k -f -o short-iso-precise | silklog watch - /var/lib/silklog
-   ```
-
-3. Laat dit als systemd-service draaien, zodat het na een herstart vanzelf
-   weer start.
-
-Liever geen firewallregel toevoegen? Dan kan het ook met tcpdump, dat alleen de
-SYN-pakketten (nieuwe verbindingspogingen) wegschrijft:
+Liever geen firewallregel? Dan kan het ook met tcpdump:
 
 ```sh
-tcpdump -tttt -n -l 'tcp[tcpflags] & (tcp-syn|tcp-ack) == tcp-syn' >> syn.log
+tcpdump -tttt -n -l 'tcp[tcpflags] & (tcp-syn|tcp-ack) == tcp-syn' | silklog watch - /var/lib/silklog
 ```
-
-en daarna `silklog watch syn.log /var/lib/silklog`.
 
 ## Verwijderen
 

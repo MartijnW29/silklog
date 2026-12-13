@@ -117,7 +117,11 @@ try {
         Write-Host '  Als je ze bewaart, gaat SilkLog bij een nieuwe installatie verder waar het was.'
         $antwoord = Read-Host '  Wil je deze gegevens ook verwijderen? (j/N)'
         if ($antwoord -match '^\s*(j|ja|y|yes)\s*$') {
-            Remove-Item -LiteralPath $dataMap -Recurse -Force
+            # Gewone gebruikers mogen in vault\.obsidian schrijven en kunnen daar een
+            # koppeling (junction) neerzetten. Remove-Item -Recurse van Windows PowerShell 5.1
+            # kan zo'n koppeling volgen; rmdir /s haalt alleen de koppeling zelf weg.
+            $r = & (Join-Path $env:SystemRoot 'System32\cmd.exe') /d /c "rmdir /s /q `"$dataMap`"" 2>&1
+            if (Test-Path -LiteralPath $dataMap) { throw "Gegevensmap kon niet helemaal worden verwijderd: $r" }
             Klaar 'Gegevens verwijderd.'
         } else {
             Klaar "Gegevens bewaard in $dataMap"

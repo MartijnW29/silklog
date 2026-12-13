@@ -1,3 +1,15 @@
+# Status SilkLog (vroeger fwmem/Olifant)
+
+## Stand 13-12-2026
+- Versie 1.0.0 uitgebracht: privé repo MartijnW29/silklog, release v1.0.0.
+- All-in-one `silklog.exe`: menu, ingebouwde installer, live dashboard op 127.0.0.1:7455, Obsidian-vault en alarmen.log.
+- Geheugenvenster: 100 dagen.
+- Benchmark: SilkLog 8 van 8 scans gevangen, Zeek en psd 1 van 8, met 0 valse alarmen. Snelheid ~3 M pogingen/s, geheugen vast ~64 MB.
+- Open: echte installatie met UAC nog niet getest; Linux-pakket en beveiligingsreview in uitvoering; launchvideo niet gemaakt.
+
+---
+Hieronder de oude nachttaak-status (historie).
+
 # Status nachttaak (stop bij 88% weekly of 14-12 09:00)
 
 Limiet-ping: trigger trig_017S6zNrEFLHK2jFFFPaAZns om 05:35Z. Annuleren met delete_trigger als alles af is.
@@ -18,7 +30,7 @@ Usage aflezen: mcp__ccd_session_mgmt__get_usage (werkt beter dan Chrome).
 Let op: Bash-heredocs verminken `\n` in Python-strings, gebruik daarvoor Edit.
 
 ## Nachtronde 2 (klaar)
-- ernst laag/hoog, koude laag + exact aantal (15 B), long_days=60 standaard, snapshot-fixes (FWM2), evaluatiefix doel-tier → 0 valse alerts bij normale ruis, 1 ernst-hoog bij zware ruis. Tests 9/9.
+- ernst laag/hoog, koude laag + exact aantal (15 B), long_days=100 standaard, snapshot-fixes (FWM2), evaluatiefix doel-tier → 0 valse alerts bij normale ruis, 1 ernst-hoog bij zware ruis. Tests 9/9.
 - IPv6-labtest klaar: /64 gevangen na 3,4 min (lab/RESULTAAT.md)
 - Drempel-jitter (8-10, keyed) + labels per CIDR klaar; benchmarks herhaald
 - #19 logconfig klaar (PLAN.md), parser leest nu tijd uit syslog/ISO. Rest: eindbericht + ping verwijderen.

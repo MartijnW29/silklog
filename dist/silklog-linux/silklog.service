@@ -1,0 +1,55 @@
+# SilkLog - systemd-dienst
+# (c) 2026 Martijn Wening. Alle rechten voorbehouden.
+#
+# Leest de kernel-log uit de journal (netfilter/nftables LOG-regels) en geeft
+# die via stdin aan SilkLog. Gegevens staan in /var/lib/silklog, het live
+# dashboard luistert alleen op 127.0.0.1:7455.
+
+[Unit]
+Description=SilkLog - trage poortscans vangen en 100 dagen onthouden
+Documentation=file:/usr/local/share/doc/silklog/LEESMIJ.md
+After=systemd-journald.service network.target
+
+[Service]
+Type=simple
+ExecStart=/bin/sh -c 'journalctl -k -f -n 0 -o short-iso-precise | exec /usr/local/bin/silklog watch - /var/lib/silklog --web 127.0.0.1:7455'
+# Ook als journalctl stopt (stdin dicht) moet de bewaking terugkomen.
+Restart=always
+RestartSec=5
+TimeoutStopSec=30
+
+# Eigen tijdelijke gebruiker, met alleen leesrecht op de journal.
+DynamicUser=yes
+SupplementaryGroups=systemd-journal
+StateDirectory=silklog
+StateDirectoryMode=0750
+UMask=0027
+
+# Afscherming
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressDeny=any
+IPAddressAllow=localhost
+
+[Install]
+WantedBy=multi-user.target

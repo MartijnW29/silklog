@@ -95,7 +95,7 @@ ExecStopPost=+-/etc/silklog/firewall.sh uit
 CONF
         echo '/etc/silklog/firewall.sh herstel' > /etc/silklog/herstel.sh
         NFLOG=1
-        echo "  firewall: iptables/ip6tables LOG-regel bovenaan INPUT"
+        echo "  firewall: iptables/ip6tables NFLOG-regel bovenaan INPUT"
     else
         echo "let op: nft en iptables niet gevonden; firewall-regel niet toegevoegd" >&2
     fi

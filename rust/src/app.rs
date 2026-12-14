@@ -388,6 +388,15 @@ fn poll(log: &Path, p: &mut Pos, f: &mut impl FnMut(&str)) -> std::io::Result<()
     Ok(())
 }
 
+#[cfg(target_os = "linux")]
+fn nflog_open(g: u16) -> Result<mpsc::Receiver<Vec<(f64, u128, u128, u16)>>, String> {
+    crate::nflog::open(g)
+}
+#[cfg(not(target_os = "linux"))]
+fn nflog_open(_: u16) -> Result<mpsc::Receiver<Vec<(f64, u128, u128, u16)>>, String> {
+    Err("nflog: werkt alleen op Linux".into())
+}
+
 fn stdin_lines() -> mpsc::Receiver<String> {
     let (tx, rx) = mpsc::sync_channel(10_000);
     std::thread::spawn(move || {
@@ -424,11 +433,39 @@ pub(crate) fn watch(log: &str, dir: &str, once: bool, web: Option<&str>) -> Resu
     eprintln!("SilkLog {VERSION} bewaakt {log} → {dir} (Ctrl+C stopt netjes)");
     let mut parser = Parser::new();
     let rx = (log == "-").then(stdin_lines);
+    let nrx = match log.strip_prefix("nflog:") {
+        Some(g) => Some(nflog_open(g.parse().map_err(|_| format!("nflog:<groep> verwacht een getal, niet '{g}'"))?)?),
+        None => None,
+    };
     let t0 = Instant::now();
     let (mut last_save, mut last_pub, mut pending, mut first, mut eof) = (Instant::now(), Instant::now(), None::<Instant>, true, false);
     loop {
         parser.tick();
         let before = fw.alerts.len();
+        if let Some(n) = &nrx {
+            let mut take = |v: Vec<(f64, u128, u128, u16)>| {
+                for (t, s, d, port) in v {
+                    if let Some((ts, s, dd, port)) = parser.ok(Some(t), s, d, port) {
+                        fw.process(ts, s, dd, port);
+                        run.events += 1;
+                    }
+                }
+            };
+            match n.recv_timeout(Duration::from_secs(1)) {
+                Ok(v) => {
+                    take(v);
+                    let end = Instant::now() + Duration::from_secs(1);
+                    while Instant::now() < end {
+                        match n.try_recv() {
+                            Ok(v) => take(v),
+                            Err(_) => break,
+                        }
+                    }
+                }
+                Err(mpsc::RecvTimeoutError::Timeout) => {}
+                Err(mpsc::RecvTimeoutError::Disconnected) => eof = true,
+            }
+        } else {
         let mut feed = |l: &str| {
             if let Some((ts, s, dd, port)) = parser.line(l) {
                 fw.process(ts, s, dd, port);
@@ -452,6 +489,7 @@ pub(crate) fn watch(log: &str, dir: &str, once: bool, web: Option<&str>) -> Resu
                 }
             }
         }
+        }
         for a in &fw.alerts[before..] {
             println!("{}", alarm_line(a));
         }
@@ -472,7 +510,7 @@ pub(crate) fn watch(log: &str, dir: &str, once: bool, web: Option<&str>) -> Resu
         if stop {
             break;
         }
-        if rx.is_none() {
+        if rx.is_none() && nrx.is_none() {
             std::thread::sleep(Duration::from_secs(1));
         }
     }
@@ -864,7 +902,7 @@ pub(crate) fn run(a: &[String]) {
         Some("demo") => demo(arg(1).unwrap_or("uitvoer")),
         Some("watch") => match (arg(1), arg(2)) {
             (Some(l), Some(d)) => watch(l, d, flag("--eenmalig"), web),
-            _ => Err("gebruik: silklog watch <log|-> <map> [--web 127.0.0.1:7455] [--eenmalig]".into()),
+            _ => Err("gebruik: silklog watch <log|-|nflog:GROEP> <map> [--web 127.0.0.1:7455] [--eenmalig]".into()),
         },
         Some("dienst") => {
             let log = if cfg!(windows) {

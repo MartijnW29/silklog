@@ -10,6 +10,8 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::Relaxed};
 use std::time::{Duration, Instant};
 
 mod app;
+#[cfg(target_os = "linux")]
+mod nflog;
 mod persist;
 mod vault;
 

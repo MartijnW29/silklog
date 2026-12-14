@@ -3,9 +3,11 @@
 # (c) 2026 Martijn Wening. Alle rechten voorbehouden.
 #
 # Gebruik: sudo ./install.sh [--firewall] [--binary PAD]
-#   --firewall     voeg zelf een LOG-regel toe voor nieuwe inkomende SYN's
-#                  (nftables, anders iptables); wordt bij elke start van de
-#                  dienst opnieuw gezet en bij stoppen weer weggehaald
+#   --firewall     voeg zelf een NFLOG-regel toe voor nieuwe inkomende SYN's
+#                  (nftables, anders iptables): de firewall geeft ze via netlink
+#                  rechtstreeks aan SilkLog, zonder limiet en zonder kernellog;
+#                  wordt bij elke start van de dienst opnieuw gezet en bij
+#                  stoppen weer weggehaald
 #   --binary PAD   gebruik deze silklog-binary (standaard ./silklog naast dit script)
 set -eu
 
@@ -51,7 +53,7 @@ table inet silklog {
     chain input {
         type filter hook input priority -10; policy accept;
         iifname "lo" return
-        tcp flags & (fin|syn|rst|ack) == syn limit rate 50/second burst 100 packets log prefix "silklog: " level info
+        tcp flags & (fin|syn|rst|ack) == syn log group 7455 snaplen 80 queue-threshold 64
     }
 }
 NFT
@@ -61,12 +63,13 @@ NFT
 ExecStartPre=+$NFT -f /etc/silklog/firewall.nft
 ExecStopPost=+-$NFT delete table inet silklog
 CONF
+        NFLOG=1
         echo "  firewall: nftables-tabel 'inet silklog' (logt nieuwe inkomende SYN's)"
     elif command -v iptables >/dev/null 2>&1; then
         cat > /etc/silklog/firewall.sh <<'IPT'
 #!/bin/sh
 # SilkLog: LOG-regel voor nieuwe inkomende TCP-SYN's. Gebruik: firewall.sh aan|uit
-REGEL="! -i lo -p tcp --syn -m limit --limit 50/second --limit-burst 100 -j LOG --log-prefix silklog: --log-level 6"
+REGEL="! -i lo -p tcp --syn -j NFLOG --nflog-group 7455 --nflog-size 80 --nflog-threshold 64"
 for T in iptables ip6tables; do
     command -v "$T" >/dev/null 2>&1 || continue
     # shellcheck disable=SC2086
@@ -83,10 +86,25 @@ IPT
 ExecStartPre=+/etc/silklog/firewall.sh aan
 ExecStopPost=+-/etc/silklog/firewall.sh uit
 CONF
+        NFLOG=1
         echo "  firewall: iptables/ip6tables LOG-regel bovenaan INPUT"
     else
         echo "let op: nft en iptables niet gevonden; firewall-regel niet toegevoegd" >&2
     fi
+    if [ "${NFLOG:-0}" -eq 1 ]; then
+        # SilkLog leest de NFLOG-groep zelf (netlink) in plaats van de kernellog
+        cat > "$DROPIN/nflog.conf" <<'CONF'
+# Gemaakt door install.sh --firewall
+[Service]
+ExecStart=
+ExecStart=/usr/local/bin/silklog watch nflog:7455 /var/lib/silklog --web 127.0.0.1:7455
+AmbientCapabilities=CAP_NET_ADMIN
+CapabilityBoundingSet=CAP_NET_ADMIN
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+CONF
+    fi
+else
+    rm -f "$DROPIN/firewall.conf" "$DROPIN/nflog.conf"
 fi
 
 systemctl daemon-reload

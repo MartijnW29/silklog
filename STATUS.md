@@ -8,7 +8,8 @@
 - Linux-pakket klaar en in release (statische binary + install.sh/uninstall.sh), getest in een systemd-container; beveiligingsreview gedaan (qa/beveiliging.md).
 
 ## Voor later (stand 14-12-2026)
-- **Linux, iptables-route:** als ufw of firewalld de firewall herlaadt, kan de LOG-regel van SilkLog uit de INPUT-keten verdwijnen; SilkLog ziet dan niets tot de dienst herstart. Oplossing: de dienst laat de regel elke paar minuten controleren en zet hem terug. (De nftables-route heeft dit niet: eigen tabel.)
+- ~~**Linux, firewall-reload haalt regel weg**~~ opgelost 14-12: timer `silklog-herstel` controleert elke 30 s en zet de regel terug (getest na `nft flush ruleset`; iptables-route nog niet echt getest). Ook de nftables-route had dit (`nft flush ruleset` bij een reload).
+- **14-12: NFLOG-invoer.** Met `--firewall` leest SilkLog via netlink (groep 7455) i.p.v. kernellog; 50/s-limiet weg. Test: 743.866 flood-SYN's, 0 verlies (generator was de grens, ~74k/s). Een test op hogere snelheid (echte hardware, >1 M/s) staat nog open.
 - Vergelijking met echte Snort 3, Suricata en Zeek afmaken (vergelijking/, uitkomst + RESULTAAT.md).
 - DOCENT.md en docs/LESDEMO.md nakijken.
 - Windows-pop-up bij een nieuw alarm.

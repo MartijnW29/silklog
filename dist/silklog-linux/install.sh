@@ -63,15 +63,22 @@ NFT
 ExecStartPre=+$NFT -f /etc/silklog/firewall.nft
 ExecStopPost=+-$NFT delete table inet silklog
 CONF
+        printf '%s
+' "$NFT list table inet silklog >/dev/null 2>&1 || { $NFT -f /etc/silklog/firewall.nft && echo 'firewall-regel was weg (bijv. door een firewall-reload); teruggezet'; }" > /etc/silklog/herstel.sh
         NFLOG=1
         echo "  firewall: nftables-tabel 'inet silklog' (logt nieuwe inkomende SYN's)"
     elif command -v iptables >/dev/null 2>&1; then
         cat > /etc/silklog/firewall.sh <<'IPT'
 #!/bin/sh
-# SilkLog: LOG-regel voor nieuwe inkomende TCP-SYN's. Gebruik: firewall.sh aan|uit
+# SilkLog: NFLOG-regel voor nieuwe inkomende TCP-SYN's. Gebruik: firewall.sh aan|uit|herstel
 REGEL="! -i lo -p tcp --syn -j NFLOG --nflog-group 7455 --nflog-size 80 --nflog-threshold 64"
 for T in iptables ip6tables; do
     command -v "$T" >/dev/null 2>&1 || continue
+    if [ "${1:-aan}" = herstel ]; then
+        # shellcheck disable=SC2086
+        $T -C INPUT $REGEL 2>/dev/null || { $T -I INPUT 1 $REGEL && echo "$T-regel was weg (bijv. door een firewall-reload); teruggezet"; }
+        continue
+    fi
     # shellcheck disable=SC2086
     while $T -D INPUT $REGEL 2>/dev/null; do :; done
     # shellcheck disable=SC2086
@@ -86,10 +93,35 @@ IPT
 ExecStartPre=+/etc/silklog/firewall.sh aan
 ExecStopPost=+-/etc/silklog/firewall.sh uit
 CONF
+        echo '/etc/silklog/firewall.sh herstel' > /etc/silklog/herstel.sh
         NFLOG=1
         echo "  firewall: iptables/ip6tables LOG-regel bovenaan INPUT"
     else
         echo "let op: nft en iptables niet gevonden; firewall-regel niet toegevoegd" >&2
+    fi
+    if [ -f /etc/silklog/herstel.sh ]; then
+        # Elke 30 s: staat de regel er nog? Een ufw/firewalld/nftables-reload kan hem weghalen.
+        { echo '#!/bin/sh'; echo 'systemctl is-active -q silklog.service || exit 0'; cat /etc/silklog/herstel.sh; } > /etc/silklog/herstel.tmp
+        mv /etc/silklog/herstel.tmp /etc/silklog/herstel.sh
+        chmod 0755 /etc/silklog/herstel.sh
+        cat > /etc/systemd/system/silklog-herstel.service <<'UNIT'
+[Unit]
+Description=SilkLog - firewall-regel terugzetten als hij weg is
+[Service]
+Type=oneshot
+ExecStart=/etc/silklog/herstel.sh
+UNIT
+        cat > /etc/systemd/system/silklog-herstel.timer <<'UNIT'
+[Unit]
+Description=SilkLog - controleer elke 30 s de firewall-regel
+[Timer]
+OnActiveSec=30s
+OnUnitActiveSec=30s
+AccuracySec=5s
+[Install]
+WantedBy=timers.target
+UNIT
+        HERSTEL=1
     fi
     if [ "${NFLOG:-0}" -eq 1 ]; then
         # SilkLog leest de NFLOG-groep zelf (netlink) in plaats van de kernellog
@@ -110,6 +142,11 @@ fi
 systemctl daemon-reload
 systemctl enable --now silklog.service
 systemctl restart silklog.service
+if [ "${HERSTEL:-0}" -eq 1 ]; then
+    systemctl enable --now silklog-herstel.timer
+else
+    systemctl disable --now silklog-herstel.timer 2>/dev/null || true
+fi
 
 echo
 echo "Klaar. SilkLog draait als dienst 'silklog'."

@@ -18,6 +18,7 @@ esac
 
 echo "SilkLog verwijderen..."
 if command -v systemctl >/dev/null 2>&1; then
+    systemctl disable --now silklog-herstel.timer 2>/dev/null || true
     systemctl disable --now silklog.service 2>/dev/null || true
 fi
 # Firewall-regel van --firewall (normaal al weg door het stoppen van de dienst)
@@ -25,7 +26,7 @@ if command -v nft >/dev/null 2>&1; then
     nft delete table inet silklog 2>/dev/null || true
 fi
 [ -x /etc/silklog/firewall.sh ] && /etc/silklog/firewall.sh uit
-rm -f /etc/systemd/system/silklog.service
+rm -f /etc/systemd/system/silklog.service /etc/systemd/system/silklog-herstel.service /etc/systemd/system/silklog-herstel.timer
 rm -rf /etc/systemd/system/silklog.service.d /etc/silklog
 command -v systemctl >/dev/null 2>&1 && systemctl daemon-reload
 rm -f /usr/local/bin/silklog

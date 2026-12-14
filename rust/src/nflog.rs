@@ -93,12 +93,18 @@ pub(crate) fn open(group: u16) -> Result<mpsc::Receiver<Vec<Ev>>, String> {
     let (tx, rx) = mpsc::sync_channel::<Vec<Ev>>(4096);
     std::thread::spawn(move || {
         let mut buf = vec![0u8; 1 << 20];
+        let mut warned = std::time::Instant::now();
         loop {
             let n = unsafe { recv(fd, buf.as_mut_ptr(), buf.len(), 0) };
             if n < 0 {
                 match errno() {
                     ENOBUFS => {
-                        LOST.fetch_add(1, Relaxed);
+                        // the kernel dropped a batch: say so, at most once a minute
+                        let n = LOST.fetch_add(1, Relaxed) + 1;
+                        if warned.elapsed().as_secs() >= 60 || n == 1 {
+                            eprintln!("let op: de kernel liet pakketten vallen ({n}x een volle buffer); SilkLog kon het tempo even niet bijhouden");
+                            warned = std::time::Instant::now();
+                        }
                         continue;
                     }
                     4 => continue, // EINTR
